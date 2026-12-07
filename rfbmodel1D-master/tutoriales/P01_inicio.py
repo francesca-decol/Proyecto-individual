@@ -19,18 +19,20 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 
-from iiq3843_utils import configurar, construir_celda, integrar, perfiles, voltaje
+from iiq3843_utils import bloques, configurar, construir_celda, integrar, perfiles, voltaje
 from rfbmodel1D.cells.cell import Cell
 from rfbmodel1D.parameters.params import Vars
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from donnan_membrana import donnan, kappa_donnan, sin_vanadio, solucion
+from donnan_membrana import c_f_base, donnan, kappa_donnan, sin_vanadio, solucion
 
 SALIDA = Path("resultados"); SALIDA.mkdir(exist_ok=True)
 J = -500.0                  # densidad de corriente [A/m2], negativa = descarga
 
 # Qué factor aplica CeldaDonnan:  1.0 (base), un número (constante) o "donnan".
 MODO_FACTOR = 1.0
+# En qué volumen se cuenta la carga fija del Donnan: "hidratada" (c_f = 1390) o "poro" (c_f/ε).
+BASE_CF = "hidratada"
 
 
 # ---- Paso 2: composición en la cara cátodo/membrana --------------------------------
@@ -62,7 +64,7 @@ def factor_kappa(cell, comp):
         return float(MODO_FACTOR)
     # Las cuatro del último nodo del cátodo (estado actual); SO4 por electroneutralidad
     c_s = solucion(comp["c_V4"], comp["c_V5"], comp["c_H_nodo"], comp["c_HSO4"])
-    c_f, T = cell.membrane.c_f, cell.T
+    c_f, T = c_f_base(BASE_CF, cell.membrane.c_f), cell.T
     _, c_m  = donnan(c_s, c_f, T)                  # con vanadio
     _, c_m0 = donnan(sin_vanadio(c_s), c_f, T)     # sin vanadio (SO4 recalculado)
     return kappa_donnan(c_m, T) / kappa_donnan(c_m0, T)
@@ -89,20 +91,47 @@ class CeldaDonnan(Cell):
 
 
 # ---- Una corrida ------------------------------------------------------------------------
-def correr(soc, modo=1.0, t_final=300.0):
-    """Corre la celda a un SOC con MODO_FACTOR = modo y devuelve un diccionario de resultados."""
-    global MODO_FACTOR
-    MODO_FACTOR = modo
+def inventario_V4(cell, y):
+    """Moles de V(IV) en tanque + poros del cátodo [mol] (la membrana es pared sin flujo de V)."""
+    b = bloques(cell, y)
+    tk, ca, dx = b["tank"], b["cathode"], cell._dx_ca
+    A = cell.cathode.height * cell.cathode.width                      # área geométrica [m2]
+    V_poros = cell.cathode.porosity * A * cell.cathode.thickness      # volumen de poros [m3]
+    return tk[4] * tk[0] + V_poros * np.dot(ca[:, 0], dx) / np.sum(dx)
+
+
+def correr(soc, modo=1.0, t_final=300.0, base="hidratada", clase=None):
+    """Corre la celda a un SOC y devuelve un diccionario de resultados y diagnósticos.
+
+    modo  : MODO_FACTOR (1.0, una constante o "donnan");  base : BASE_CF ("hidratada" o "poro")
+    clase : None → CeldaDonnan;  Cell → código original sin ninguna modificación (caso base).
+    """
+    global MODO_FACTOR, BASE_CF
+    MODO_FACTOR, BASE_CF = modo, base
     configurar(T_C=32.0, NC=100, NM=60)
-    cell, y0, yp0 = construir_celda(soc, "galvanostatico", J, clase=CeldaDonnan)
+    cell, y0, yp0 = construir_celda(soc, "galvanostatico", J, clase=clase or CeldaDonnan)
     sol = integrar(cell, y0, yp0, t_final)
+    # Diagnóstico 1 — balance de carga (Faraday): en descarga se forma V(IV) a razón |i|·A/F.
+    A = cell.cathode.height * cell.cathode.width
+    dn_V4 = inventario_V4(cell, sol.y[:, -1]) - inventario_V4(cell, sol.y[:, 0])
+    err_faraday = dn_V4 / (abs(J) * A * sol.t[-1] / cell.F) - 1
+    # Diagnóstico 2 — estado estacionario: cambio de ΔΦ_m en la segunda mitad de la corrida.
+    k_mitad = int(np.searchsorted(sol.t, sol.t[-1] / 2))
+    p_mitad = perfiles(cell, sol.y[:, k_mitad])
+    dphi_mitad = p_mitad["phi_io_m"][-1] - p_mitad["phi_io_m"][0]
+    # Resultado en t_final (perfiles re-evalúa el residuo en y: actualiza κ, bc e i_io)
     y = sol.y[:, -1]
-    p = perfiles(cell, y)                      # re-evalúa el residuo en y (actualiza κ, bc, i_io)
+    p = perfiles(cell, y)
     comp = composicion_interfaz(cell)
+    dphi = p["phi_io_m"][-1] - p["phi_io_m"][0]
     return {"soc": soc, "V": voltaje(cell, y),
-            "dphi_m": p["phi_io_m"][-1] - p["phi_io_m"][0],   # caída óhmica en la membrana [V]
+            "dphi_m": dphi,                                   # caída óhmica en la membrana [V]
             "kappa_m": p["kappa_m"].mean(), "i_io": p["i_io"],
-            "f": factor_kappa(cell, comp), **comp}
+            "f": factor_kappa(cell, comp) if isinstance(cell, CeldaDonnan) else 1.0,
+            "exito": bool(sol.success), "t_final": float(sol.t[-1]),
+            "err_faraday": float(err_faraday),
+            "deriva_dphi": float(dphi / dphi_mitad - 1),
+            "lam_cara": float(p["lam"][0]), **comp}
 
 
 def imprimir(r, tag=""):
