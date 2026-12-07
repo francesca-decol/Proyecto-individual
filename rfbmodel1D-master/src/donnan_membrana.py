@@ -43,7 +43,39 @@ D_M = {                                   # difusividades dentro de la membrana 
     "SO4":  membraneparams.D_HSO4_minus,  # SUPUESTO: no hay dato propio para SO4 2-
 }
 
-C_F = membraneparams.c_f                  # 1390 mol/m3
+C_F = membraneparams.c_f                  # 1390 mol/m3 (por volumen de membrana hidratada)
+V_M = membraneparams.V_m                  # 5.5e-4 m3/mol = EW/ρ_seca = 1,1 kg/mol / 2000 kg/m3
+V_W = membraneparams.V_w                  # 1.809e-5 m3/mol, volumen molar del agua
+
+
+# ---- Base de volumen de la carga fija (opción) ---------------------------------------------
+# El Donnan relaciona la solución con el LÍQUIDO de los poros. c_f del modelo está contada por
+# volumen de membrana hidratada (polímero + agua). Base "poro": c_f,poro = c_f / ε, con ε la
+# fracción de volumen de agua. ε sale del propio c_f usando V_m y V_w del modelo:
+#   c_f = 1 / (V_m + λ V_w)  ⇒  λ = (1/c_f − V_m) / V_w ,   ε = λ V_w / (λ V_w + V_m)
+def lambda_desde_cf(c_f=C_F):
+    """Aguas por sitio sulfónico que implica c_f (por volumen hidratado) [-]."""
+    return (1.0 / c_f - V_M) / V_W
+
+
+def epsilon_agua(lam):
+    """Fracción de volumen de agua en la membrana hidratada [-] (misma fórmula f_v del modelo)."""
+    return lam * V_W / (lam * V_W + V_M)
+
+
+def c_f_base(base="hidratada", c_f=C_F, eps=None):
+    """Carga fija que se entrega al Donnan [mol/m3].
+
+    base="hidratada": c_f tal cual (caso usado hasta ahora).
+    base="poro"     : c_f / ε. Si eps es None, ε se calcula desde c_f (λ ≈ 9,37, ε ≈ 0,236).
+    """
+    if base == "hidratada":
+        return c_f
+    if base == "poro":
+        if eps is None:
+            eps = epsilon_agua(lambda_desde_cf(c_f))
+        return c_f / eps
+    raise ValueError(f"base debe ser 'hidratada' o 'poro', no {base!r}")
 
 
 # ---- Composición de la solución ------------------------------------------------------------
