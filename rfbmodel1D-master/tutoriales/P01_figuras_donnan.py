@@ -13,7 +13,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from donnan_membrana import C_F, donnan, kappa_donnan, sin_vanadio, solucion_tanque
+from donnan_membrana import c_f_base, donnan, kappa_donnan, sin_vanadio, solucion_tanque
+
+# Caso principal: carga fija por volumen de poro (c_f,poro = c_f/ε = 5902 mol/m3)
+BASE = sys.argv[1] if len(sys.argv) > 1 else "poro"
+C_F = c_f_base(BASE)
 
 SALIDA = Path("resultados"); SALIDA.mkdir(exist_ok=True)
 T = 305.15
@@ -47,10 +51,10 @@ for e, c in zip(especies, COL):
     ax.annotate(nombre[e], (soc[-1], c_m[e][-1]), xytext=(4, 0), textcoords="offset points",
                 va="center", fontsize=8, color="#3d3d3a")
 ax.axhline(C_F, color="#8a897f", lw=1, ls="--")
-ax.text(0.1, C_F + 80, "$c_f$ = 1390", fontsize=8, color="#5e5d56")
+ax.text(0.45, C_F + 120, f"$c_f$ = {C_F:.0f} (base {BASE})", fontsize=8, color="#5e5d56")
 ax.set(xlabel="SoC [-]", ylabel="$c_{i,m}$ [mol/m$^3$]", xlim=(0.1, 1.08), ylim=(0, None),
        title="Fig. 1 — Concentraciones en la membrana (equilibrio Donnan)")
-ax.legend(fontsize=8, loc="center left", bbox_to_anchor=(0.0, 0.62), frameon=False)
+ax.legend(fontsize=8, loc="center left", bbox_to_anchor=(0.0, 0.50), frameon=False)
 fig.tight_layout(); fig.savefig(SALIDA / "P01_fig1_cm_vs_soc.png", dpi=150)
 
 # ---- Fig. 2: κ_D con y sin vanadio (izq.) y f (der.) — dos paneles, no doble eje -----------
@@ -67,7 +71,7 @@ for s in (0.2, 0.5, 0.9):
                    ha="center", fontsize=8)
 ax[1].set(xlabel="SoC [-]", ylabel="f = $\\kappa_D$/$\\kappa_D$(sin V) [-]",
           title="Factor f(SoC)")
-fig.suptitle("Fig. 2 — Conductividad Donnan con/sin vanadio (composición de tanque)", fontsize=11)
+fig.suptitle(f"Fig. 2 — Conductividad Donnan con/sin vanadio (composición de tanque, c$_f$ = {C_F:.0f} mol/m$^3$, base {BASE})", fontsize=11)
 fig.tight_layout(); fig.savefig(SALIDA / "P01_fig2_kappa_f.png", dpi=150)
 
 # ---- Datos de respaldo ----------------------------------------------------------------------

@@ -4,6 +4,11 @@ Proyecto individual IIQ3843, P01: uptake de vanadio en la membrana de una HVRFB.
 Fase 1 de la entrega final: revisar que el equilibrio Donnan esté bien planteado e implementado,
 antes de redactar `modelo.md` y el README. Fecha: 07-12-2026.
 
+> **Decisión (07-12-2026):** el caso nuevo principal pasa a la **base de poro**
+> (c_f,poro = 5902 mol/m³). Es la constante `BASE_PRINCIPAL = "poro"` en
+> `tutoriales/P01_inicio.py`. La base hidratada sigue disponible con `base="hidratada"`, como
+> sensibilidad. El caso base (código original) no cambia.
+
 **Pregunta:** el caso nuevo baja la conductividad de la membrana solo 3,5 % (SoC 0,2) y 2,3 %
 (SoC 0,9). ¿Es un error de código o una consecuencia de cómo está planteado el Donnan?
 
@@ -18,7 +23,7 @@ modelo), la caída de κ sube a 18,0 / 15,6 / 10,9 % y la potencia perdida extra
 
 | Punto | Qué se revisó | Resultado | ¿Error o supuesto? | Propuesta |
 | --- | --- | --- | --- | --- |
-| 1. Base de volumen de c_f | En qué volumen se cuenta c_f; si el modelo define λ, EW, densidad o ε | El modelo no tiene EW ni densidad, pero V_m = 5,5×10⁻⁴ m³/mol (= EW/ρ = 1,1/2000) y V_w = 1,809×10⁻⁵ m³/mol. Con ellos: λ = 9,366, ε = 0,2355, c_f,poro = 5902 mol/m³. 1 − f pasa de 3,5/3,1/2,2 % a 18,0/15,5/10,6 % (composición de tanque). | **Supuesto** (base inconsistente con el Donnan) | Usar base poro como caso principal **cuando lo confirme el supervisor**. Ya está como opción `base="poro"`. |
+| 1. Base de volumen de c_f | En qué volumen se cuenta c_f; si el modelo define λ, EW, densidad o ε | El modelo no tiene EW ni densidad, pero V_m = 5,5×10⁻⁴ m³/mol (= EW/ρ = 1,1/2000) y V_w = 1,809×10⁻⁵ m³/mol. Con ellos: λ = 9,366, ε = 0,2355, c_f,poro = 5902 mol/m³. 1 − f pasa de 3,5/3,1/2,2 % a 18,0/15,5/10,6 % (composición de tanque). | **Supuesto** (base inconsistente con el Donnan) | Base poro como caso principal: **aplicado el 07-12-2026**. La hidratada queda como opción `base="hidratada"`. |
 | 2. Actividades = concentraciones | Cuánto cambia f con una corrección simple de actividad | Güntelberg en ambas fases: (1 − f) +10 a +17 % relativo (hidratada), +5 % (poro). Con γ_s/γ_m = 0,8^z² o 1,25^z², (1 − f) cambia hasta ±100 % (hidratada) y ±20 % (poro). | **Supuesto** | Dejar como limitación, sin implementar. La base poro es mucho menos sensible a este supuesto. |
 | 3. Composición de la solución | Fórmula de SO₄²⁻, c_HSO4 = 3/5 c_H, valencias, caso sin V | Todo correcto. La solución es electroneutra (residuo < 10⁻⁹) y sin V, SO₄ = (c_H − c_HSO4)/2. El Donnan ideal conserva el equilibrio HSO₄⁻/SO₄²⁻ dentro de la membrana. | Sin error | Ninguno. Se agregaron 2 pruebas. |
 | 4. Nernst–Einstein | Unidades, F²/(RT), T, D_i, D_SO4, aporte por ion | Unidades correctas (S/m) y T = 305,15 K (`cell.T`). El H⁺ aporta 98–99,6 % de κ_D, así que f ≈ cociente de H⁺ en la membrana. D_SO4 entre 0 y 2·D_HSO4: (1 − f) ±20 % (hidratada), ±2 % (poro). Con las D_V del propio código original (rama `vanadium_uptake`, 2,44×10⁻¹⁰ y 3,28×10⁻¹⁰ m²/s), f > 1 en hidratada y (1 − f) −22 a −30 % en poro. | **Supuesto** (D_SO4 = D_HSO4; D_V de `MembraneParams`) | Mantener las D de `MembraneParams` y declarar ambos supuestos. Las D_V del código original son de otra rama del modelo, que no se usa. |
@@ -68,8 +73,8 @@ que uno con z = 1. El VO²⁺ desplaza entonces más H⁺: en la membrana sin va
 de volumen.
 
 **Cambio hecho:** `c_f_base(base)` en `src/donnan_membrana.py` y `BASE_CF` en
-`tutoriales/P01_inicio.py`. El caso principal sigue en `"hidratada"` hasta que lo confirme el
-supervisor.
+`tutoriales/P01_inicio.py`. Desde el 07-12-2026, el caso principal es `"poro"`
+(`BASE_PRINCIPAL`).
 
 **Recomendación:** base poro con ε desde c_f (0,2355). Así ε no depende del agua, que no es el
 tema del proyecto, y se usan solo parámetros del modelo. Usar el λ local cambiaría (1 − f) en
@@ -245,11 +250,10 @@ acoplada. (b) ΔP [W/m²] y su % respecto del caso base, a SoC 0,2 / 0,5 / 0,9, 
 
 ## Recomendación de supuestos
 
-1. **Cambiar** la base de c_f a volumen de poro (ε = 0,2355 desde c_f, V_m y V_w del modelo),
-   **cuando lo confirme el supervisor**. Es el único punto que cambia el resultado de forma
-   importante (×5), es una corrección de planteamiento sin agregar fenómenos, y además vuelve
-   el resultado menos sensible a los supuestos 2 y 4. Para activarla, poner
-   `BASE_CF = "poro"` en `P01_inicio.py`, o llamar a `correr(..., base="poro")`.
+1. **Cambiar** la base de c_f a volumen de poro (ε = 0,2355 desde c_f, V_m y V_w del modelo).
+   **Hecho el 07-12-2026** (`BASE_PRINCIPAL = "poro"`). Es el único punto que cambia el
+   resultado de forma importante (×5), es una corrección de planteamiento sin agregar
+   fenómenos, y además vuelve el resultado menos sensible a los supuestos 2 y 4.
 2. **Mantener y declarar** como limitaciones en `modelo.md`: actividades = concentraciones,
    D_SO4 = D_HSO4, D_i,m independientes de λ, f uniforme en la membrana (cota superior), y la
    observación de que un Donnan ideal no puede dar coeficientes de reparto < 1 como los de

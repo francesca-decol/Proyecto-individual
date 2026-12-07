@@ -32,7 +32,10 @@ J = -500.0                  # densidad de corriente [A/m2], negativa = descarga
 # Qué factor aplica CeldaDonnan:  1.0 (base), un número (constante) o "donnan".
 MODO_FACTOR = 1.0
 # En qué volumen se cuenta la carga fija del Donnan: "hidratada" (c_f = 1390) o "poro" (c_f/ε).
-BASE_CF = "hidratada"
+# Caso principal: "poro" (c_f,poro = 5902 mol/m3), porque el Donnan relaciona la solución con el
+# líquido de los poros. Ver docs/revision_resultados.md, punto 1. "hidratada" queda como opción.
+BASE_PRINCIPAL = "poro"
+BASE_CF = BASE_PRINCIPAL
 
 
 # ---- Paso 2: composición en la cara cátodo/membrana --------------------------------
@@ -100,14 +103,15 @@ def inventario_V4(cell, y):
     return tk[4] * tk[0] + V_poros * np.dot(ca[:, 0], dx) / np.sum(dx)
 
 
-def correr(soc, modo=1.0, t_final=300.0, base="hidratada", clase=None):
+def correr(soc, modo=1.0, t_final=300.0, base=None, clase=None):
     """Corre la celda a un SOC y devuelve un diccionario de resultados y diagnósticos.
 
-    modo  : MODO_FACTOR (1.0, una constante o "donnan");  base : BASE_CF ("hidratada" o "poro")
+    modo  : MODO_FACTOR (1.0, una constante o "donnan")
+    base  : BASE_CF ("hidratada" o "poro"); None → BASE_PRINCIPAL ("poro")
     clase : None → CeldaDonnan;  Cell → código original sin ninguna modificación (caso base).
     """
     global MODO_FACTOR, BASE_CF
-    MODO_FACTOR, BASE_CF = modo, base
+    MODO_FACTOR, BASE_CF = modo, base or BASE_PRINCIPAL
     configurar(T_C=32.0, NC=100, NM=60)
     cell, y0, yp0 = construir_celda(soc, "galvanostatico", J, clase=clase or CeldaDonnan)
     sol = integrar(cell, y0, yp0, t_final)
