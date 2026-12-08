@@ -244,9 +244,48 @@ Archivo: `rfbmodel1D-master/resultados/P01_comparacion_base_vs_nuevo.csv`.
   (13,5 mV de ~1,1 V). El efecto relativo sobre la resistencia de la membrana, en cambio, es
   grande (+12 a +22 %).
 
-**Figura principal propuesta:** `rfbmodel1D-master/resultados/P01_fig_principal.png`.
-(a) 1 − f vs. SoC para las dos bases: curva con composición de tanque y puntos de la simulación
-acoplada. (b) ΔP [W/m²] y su % respecto del caso base, a SoC 0,2 / 0,5 / 0,9, para las dos bases.
+**Figura principal:** `rfbmodel1D-master/resultados/P01_fig_principal.png` (rehecha el
+08-12-2026 con el caso de poro como protagonista). (a) 1 − f vs. SoC: caso nuevo (poro) en azul,
+con su valor en cada SoC simulado; base hidratada en gris punteado como sensibilidad. (b) ΔP
+[W/m²] y su % respecto del caso base a SoC 0,2 / 0,5 / 0,9 (poro en azul y con etiqueta,
+hidratada en gris). El título resume el resultado: κ −11 a −18 % y 0,9–1,6 W/m² perdidos.
+
+## Estudio de malla y de tolerancia (criterio 6)
+
+Script: `tutoriales/P01_convergencia.py`. Datos: `resultados/P01_convergencia.csv`. Figura:
+`resultados/P01_fig_convergencia.png`. Se hizo a SoC 0,2, donde el efecto es mayor. En cada
+configuración se corren el caso base (`Cell` original) y el caso nuevo (poro). Todas convergen
+con i_io = −500,000 A/m².
+
+**Malla** (con la tolerancia de la guía). Entre paréntesis, el error relativo respecto de la malla 200/120:
+
+| (NC, NM) | ΔΦ_m base [mV] | ΔΦ_m nuevo [mV] | ΔΦ_m nuevo, espesor completo [mV] | ΔΦ_m nuevo/base | f | ΔV [mV] | ΔP [W/m²] |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| (50, 30) | 13,251 (2,4 %) | 16,170 (2,4 %) | 16,728 (0,16 %) | 1,2203 (0,045 %) | 0,81949 (0,045 %) | −3,266 (0,38 %) | 1,633 (0,38 %) |
+| **(100, 60), guía** | 13,469 (0,80 %) | 16,431 (0,79 %) | 16,710 (0,055 %) | 1,2199 (0,016 %) | 0,81973 (0,016 %) | −3,258 (0,13 %) | 1,629 (0,13 %) |
+| (200, 120) | 13,578 | 16,562 | 16,701 | 1,2197 | 0,81986 | −3,254 | 1,627 |
+
+**Hallazgo de precisión.** ΔΦ_m converge con orden 1 (p = 1,00). La razón es que su definición
+en la guía (Φ del último centro de celda − Φ del primero) cubre solo (NM − 1)/NM del espesor: con
+NM = 60, el 98,3 %. No es un error del modelo, sino de cómo se mide. Llevada al espesor completo
+(× NM/(NM − 1)), ΔΦ_m cambia < 0,06 % con la malla de la guía. No se cambió la definición, porque
+la tabla del Paso 1 depende de ella. Además, el sesgo es el mismo para el caso base y el nuevo:
+el cociente nuevo/base (+22,0 %), f, ΔV y ΔP cambian ≤ 0,13 % con la malla de la guía.
+
+**Tolerancia** (con la malla de la guía; rtol = 10⁻⁶·factor y atol = atol_guía·factor). Error
+relativo respecto del factor 0,01:
+
+| Factor | rtol | Pasos (nuevo) | ΔΦ_m nuevo | f | ΔV | ΔP |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10 | 10⁻⁵ | 21 | 8×10⁻⁵ % | 9×10⁻⁶ % | 9×10⁻⁵ % | 9×10⁻⁵ % |
+| **1, guía** | 10⁻⁶ | 37 | 5×10⁻⁴ % | 5×10⁻⁷ % | 5×10⁻⁴ % | 5×10⁻⁴ % |
+| 0,1 | 10⁻⁷ | 67 | 3×10⁻⁵ % | 9×10⁻⁷ % | 3×10⁻⁵ % | 3×10⁻⁵ % |
+| 0,01 | 10⁻⁸ | 116 | — | — | — | — |
+
+**Conclusión.** Con la malla y la tolerancia de la guía, los resultados del caso nuevo y su
+comparación con el caso base dependen de la discretización en menos de 0,2 %. La tolerancia del
+integrador no influye (< 0,001 %). La modificación no generó problemas de estabilidad: todas las
+corridas convergen con las mismas tolerancias que el código original.
 
 ## Recomendación de supuestos
 
@@ -271,4 +310,5 @@ Desde `rfbmodel1D-master/`:
 .venv/bin/python tutoriales/P01_inicio.py base             # caso base = Paso 1, bit a bit
 .venv/bin/python tutoriales/P01_revision_sensibilidad.py   # puntos 1, 2, 4 y 5 (sin simular)
 .venv/bin/python tutoriales/P01_comparacion.py             # caso base vs. nuevo + figura principal
+.venv/bin/python tutoriales/P01_convergencia.py            # estudio de malla y tolerancia (~2 min)
 ```

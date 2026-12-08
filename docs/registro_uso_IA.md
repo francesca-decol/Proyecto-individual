@@ -17,7 +17,9 @@ La estudiante definió las tareas, las reglas y los supuestos a revisar, y revis
 | 07-12-2026 | Comparación caso base vs. caso nuevo con diferencias relativas, ΔP y figura principal | Criterio 9 | `25f6f65` |
 | 07-12-2026 | Prueba que demuestra el arreglo del desfase de c_H\* | Regla: error de código ⇒ prueba | `e253551` |
 | 07-12-2026 | Redactar este registro y `docs/revision_resultados.md` | Documentar la revisión | `aaa3923` |
-| 07-12-2026 | Cambiar el caso principal a base de poro (a pedido de la estudiante) y regenerar Fig. 1, Fig. 2 y Tabla 1 | Aplicar la recomendación del punto 1 | (este commit) |
+| 07-12-2026 | Cambiar el caso principal a base de poro (a pedido de la estudiante) y regenerar Fig. 1, Fig. 2 y Tabla 1 | Aplicar la recomendación del punto 1 | `57f8555` |
+| 08-12-2026 | Rehacer la figura principal con el caso de poro como protagonista | Criterio 2 | ver `git log` |
+| 08-12-2026 | Estudio de malla y de tolerancia; detectar que ΔΦ_m de la guía cubre (NM − 1)/NM del espesor | Criterio 6 | ver `git log` |
 
 Decisión de la estudiante (07-12-2026): la base de poro pasa a ser el caso principal.
 Todo lo escrito por la IA debe ser revisado antes de pasar al README y a `modelo.md`.
