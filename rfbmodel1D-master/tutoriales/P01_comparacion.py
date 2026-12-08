@@ -82,39 +82,56 @@ for f in filas:
     print(f"{f[0]:.1f} | {f[2] if f[1]=='nuevo' else 'BASE':9s} | {f[3]:.4f} | {f[4]:.3f} ({f[6]:+6.2f} %) | "
           f"{f[7]:6.2f} ({f[9]:+6.2f} %) | {f[10]:.4f} ({f[11]:+6.2f}) | {f[14]:.3f} ({f[15]:.3f} %)")
 
-# ---- Figura principal -------------------------------------------------------------------------
+# ---- Figura principal (caso principal: base poro; base hidratada como sensibilidad) -----------
 plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
                      "grid.color": "#e4e3dd", "grid.linewidth": 0.8, "axes.edgecolor": "#8a897f",
                      "font.size": 10, "lines.linewidth": 2})
-COL = {"hidratada": "#2a78d6", "poro": "#eb6834"}
-ETQ = {"hidratada": "c$_f$ por volumen hidratado (1390 mol/m$^3$)",
-       "poro": f"c$_f$ por volumen de poro ({c_f_base('poro'):.0f} mol/m$^3$)"}
-fig, ax = plt.subplots(1, 2, figsize=(11, 4.3))
+AZUL, GRIS, TINTA = "#2a78d6", "#a9a89f", "#3d3d3a"
+coma = lambda x, n: f"{x:.{n}f}".replace(".", ",")
+ETQ_P = f"Caso nuevo: c$_f$ por volumen de poro ({c_f_base('poro'):.0f} mol/m$^3$)"
+ETQ_H = "Sensibilidad: c$_f$ por volumen hidratado (1390 mol/m$^3$)"
+fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.6))
+
+# (a) caída de conductividad de la membrana, 1 − f
 s_fino = np.linspace(0.1, 0.9, 81)
-for b in ("hidratada", "poro"):
+for b, col, lw, ls, etq in (("hidratada", GRIS, 1.5, "--", ETQ_H), ("poro", AZUL, 2.5, "-", ETQ_P)):
     curva = [100 * (1 - factor_f(solucion_tanque(s), c_f_base(b))) for s in s_fino]
-    ax[0].plot(s_fino, curva, color=COL[b], label=ETQ[b])
-    ax[0].plot(SOCS, [100 * (1 - res[s, b]["f"]) for s in SOCS], "o", ms=7, color=COL[b],
-               mec="white", mew=1.5)
-ax[0].set(xlabel="SoC [-]", ylabel="Caída de conductividad de la membrana, 1 − f [%]",
-          title="(a) Vanadio absorbido (Donnan) vs. SoC", ylim=(0, None))
-ax[0].legend(frameon=False, fontsize=8, loc="upper right")
-ax[0].text(0.02, 0.03, "línea: composición de tanque · punto: simulación acoplada",
+    ax[0].plot(s_fino, curva, color=col, lw=lw, ls=ls, label=etq)
+    ax[0].plot(SOCS, [100 * (1 - res[s, b]["f"]) for s in SOCS], "o", ms=8 if b == "poro" else 6,
+               color=col, mec="white", mew=1.5, zorder=3)
+for s in SOCS:
+    y = 100 * (1 - res[s, "poro"]["f"])
+    ax[0].annotate(f"{coma(y, 1)} %", (s, y), xytext=(0, 9), textcoords="offset points",
+                   ha="center", fontsize=9, color=TINTA, fontweight="bold")
+ax[0].set(xlabel="SoC [-]", ylabel="Caída de la conductividad de la membrana, 1 − f [%]",
+          title="(a) κ de la membrana: caída por vanadio absorbido", ylim=(0, 22), xlim=(0.05, 0.95))
+h, l = ax[0].get_legend_handles_labels()
+ax[0].legend(h[::-1], l[::-1], frameon=False, fontsize=8, loc="upper right")   # caso nuevo primero
+ax[0].text(0.02, 0.03, "línea: Donnan con composición de tanque · punto: simulación acoplada",
            transform=ax[0].transAxes, fontsize=7.5, color="#5e5d56")
-w = 0.12
-for j, b in enumerate(("hidratada", "poro")):
-    dP = [I * (res[s, "base"]["V"] - res[s, b]["V"]) for s in SOCS]
-    pct = [100 * d / (I * res[s, "base"]["V"]) for s, d in zip(SOCS, dP)]
-    x = np.array(SOCS) + (j - 0.5) * (w + 0.01)
-    ax[1].bar(x, dP, width=w, color=COL[b], label=ETQ[b])
-    for xi, d, p in zip(x, dP, pct):
-        ax[1].annotate(f"{d:.2f}\n({p:.2f} %)", (xi, d), xytext=(0, 3), textcoords="offset points",
-                       ha="center", fontsize=7.5)
-ax[1].set(xlabel="SoC [-]", ylabel="Potencia perdida extra, ΔP [W/m$^2$]", xticks=SOCS,
-          title="(b) Pérdida de potencia vs. caso base a 500 A/m$^2$")
-ax[1].set_ylim(0, 1.3 * max(I * (res[s, "base"]["V"] - res[s, "poro"]["V"]) for s in SOCS))
+
+# (b) potencia perdida extra respecto del caso base (código original)
+x = np.arange(len(SOCS))
+dP = {b: np.array([I * (res[s, "base"]["V"] - res[s, b]["V"]) for s in SOCS]) for b in ("poro", "hidratada")}
+pct = {b: 100 * dP[b] / np.array([I * res[s, "base"]["V"] for s in SOCS]) for b in dP}
+ax[1].bar(x - 0.17, dP["poro"], width=0.34, color=AZUL, label=ETQ_P)
+ax[1].bar(x + 0.17, dP["hidratada"], width=0.34, color=GRIS, label=ETQ_H)
+for xi, d, p in zip(x - 0.17, dP["poro"], pct["poro"]):
+    ax[1].annotate(f"{coma(d, 2)} W/m$^2$\n({coma(p, 2)} %)", (xi, d), xytext=(0, 3),
+                   textcoords="offset points", ha="center", fontsize=8.5, color=TINTA, fontweight="bold")
+for xi, d in zip(x + 0.17, dP["hidratada"]):
+    ax[1].annotate(coma(d, 2), (xi, d), xytext=(0, 3), textcoords="offset points",
+                   ha="center", fontsize=7.5, color="#5e5d56")
+ax[1].set_xticks(x, [coma(s, 1) for s in SOCS])
+ax[1].set(xlabel="SoC [-]", ylabel="Potencia perdida extra, ΔP = |i|(V$_{base}$ − V) [W/m$^2$]",
+          title="(b) Pérdida de potencia respecto del caso base", ylim=(0, 1.35 * dP["poro"].max()))
+ax[1].grid(axis="x", visible=False)
 ax[1].legend(frameon=False, fontsize=8, loc="upper right")
-fig.suptitle("El vanadio absorbido baja la conductividad de la membrana y la potencia de la celda "
-             "(HVRFB, descarga 500 A/m$^2$, 32 °C)", fontsize=10.5)
+
+lo, hi = 100 * (1 - res[0.9, "poro"]["f"]), 100 * (1 - res[0.2, "poro"]["f"])
+fig.suptitle(f"El vanadio absorbido (Donnan) baja κ de la membrana entre {coma(lo, 0)} y {coma(hi, 0)} % y la celda pierde "
+             f"{coma(dP['poro'].min(), 1)}–{coma(dP['poro'].max(), 1)} W/m$^2$\n"
+             "HVRFB, descarga a 500 A/m$^2$, 32 °C · caso base: rfbmodel1D original sin modificar",
+             fontsize=10.5)
 fig.tight_layout(); fig.savefig(SALIDA / "P01_fig_principal.png", dpi=150)
 print("Listo: resultados/P01_comparacion_base_vs_nuevo.csv y P01_fig_principal.png")
