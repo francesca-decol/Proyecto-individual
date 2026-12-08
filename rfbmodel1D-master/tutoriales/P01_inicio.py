@@ -19,7 +19,9 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 
-from iiq3843_utils import bloques, configurar, construir_celda, integrar, perfiles, voltaje
+from iiq3843_utils import (bloques, configurar, construir_celda, integrar, perfiles,
+                           tolerancias, voltaje)
+from solve_dae.integrate import solve_dae
 from rfbmodel1D.cells.cell import Cell
 from rfbmodel1D.parameters.params import Vars
 
@@ -103,18 +105,25 @@ def inventario_V4(cell, y):
     return tk[4] * tk[0] + V_poros * np.dot(ca[:, 0], dx) / np.sum(dx)
 
 
-def correr(soc, modo=1.0, t_final=300.0, base=None, clase=None):
+def correr(soc, modo=1.0, t_final=300.0, base=None, clase=None, nc=100, nm=60, tol=1.0):
     """Corre la celda a un SOC y devuelve un diccionario de resultados y diagnósticos.
 
     modo  : MODO_FACTOR (1.0, una constante o "donnan")
     base  : BASE_CF ("hidratada" o "poro"); None → BASE_PRINCIPAL ("poro")
     clase : None → CeldaDonnan;  Cell → código original sin ninguna modificación (caso base).
+    nc, nm: volúmenes de control en cátodo y membrana (por defecto 100 y 60, los de la guía).
+    tol   : factor sobre las tolerancias del integrador: rtol = 1e-6·tol y atol = atol_guía·tol
+            (tol = 1 usa exactamente `integrar` de la guía).
     """
     global MODO_FACTOR, BASE_CF
     MODO_FACTOR, BASE_CF = modo, base or BASE_PRINCIPAL
-    configurar(T_C=32.0, NC=100, NM=60)
+    configurar(T_C=32.0, NC=nc, NM=nm)
     cell, y0, yp0 = construir_celda(soc, "galvanostatico", J, clase=clase or CeldaDonnan)
-    sol = integrar(cell, y0, yp0, t_final)
+    if tol == 1.0:
+        sol = integrar(cell, y0, yp0, t_final)
+    else:                                   # mismo BDF, con tolerancias escaladas
+        sol = solve_dae(cell.dae_residual_full_cell, (0.0, float(t_final)), y0, yp0,
+                        method="BDF", rtol=1e-6 * tol, atol=tolerancias(cell) * tol)
     # Diagnóstico 1 — balance de carga (Faraday): en descarga se forma V(IV) a razón |i|·A/F.
     A = cell.cathode.height * cell.cathode.width
     dn_V4 = inventario_V4(cell, sol.y[:, -1]) - inventario_V4(cell, sol.y[:, 0])
@@ -135,7 +144,7 @@ def correr(soc, modo=1.0, t_final=300.0, base=None, clase=None):
             "exito": bool(sol.success), "t_final": float(sol.t[-1]),
             "err_faraday": float(err_faraday),
             "deriva_dphi": float(dphi / dphi_mitad - 1),
-            "lam_cara": float(p["lam"][0]), **comp}
+            "lam_cara": float(p["lam"][0]), "n_pasos": int(sol.t.size), **comp}
 
 
 def imprimir(r, tag=""):
