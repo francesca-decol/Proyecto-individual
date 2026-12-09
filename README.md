@@ -74,83 +74,112 @@ El código base original está en `rfbmodel1D-master/rfbmodel1D/` y este no se m
 
 ## 8. Reproducibilidad y verificación
 
-### 8.1 Entorno
+### 8.1 Entorno y dependencias
 
-Python 3.10.6. Dependencias con versiones fijas en
-[`rfbmodel1D-master/requirements.txt`](rfbmodel1D-master/requirements.txt) (numpy 2.2.6,
-scipy 1.15.3, matplotlib 3.10.9, solve_dae 0.2.4, entre otras). Instalación, desde
-`rfbmodel1D-master/`:
+Para la ejecución de este proyecto, todos los resultados se obtuvieron usando Python 3.10.6 en macOS. 
 
-```bash
-python3.10 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-```
+Las dependencias se extraen desde lo que fija el código base en [`rfbmodel1D-master/requirements.txt`](rfbmodel1D-master/requirements.txt):
+
+- `numpy==2.2.6`, `scipy==1.15.3` y `pandas==2.3.3`: Para cálculos numéricos y datos.
+- `matplotlib==3.10.9`: Para figuras.
+- `scikit-learn==1.7.2`: Lo requiere el código base.
+- `solve_dae==0.2.4`: Integrador BDF para el sistema de ecuaciones diferenciales-algebraicas.
+- `-e .`: instala el paquete `rfbmodel1D` desde la carpeta del repositorio, en modo editable. Así se usa la versión de este repositorio, que incluye el parche del curso en `submesh.py`. La instalación debe hacerse desde el `rfbmodel1D-master/`.
+
+**Instalación paso a paso:**
+
+1. Clonar el repositorio y entrar a la carpeta de el código:
+
+    ```bash
+    git clone https://github.com/francesca-decol/Proyecto-individual.git
+    cd Proyecto-individual/rfbmodel1D-master
+    ```
+
+2. Crear un entorno con Python 3.10:
+
+    ```bash
+    python3.10 -m venv .venv
+    ```
+
+3. Instalar las dependencias dentro del entorno:
+
+    ```bash
+    .venv/bin/pip install -r requirements.txt
+    ```
+
+4. Comprobar que la instalación quedó bien (imprime imprimir `3.10.6` y `ok`):
+
+    ```bash
+    .venv/bin/python -c "import sys, rfbmodel1D, solve_dae; print(sys.version.split()[0]); print('ok')"
+    ```
 
 ### 8.2 Ejecutar el caso base y el caso nuevo
 
-Todos los comandos se corren desde `rfbmodel1D-master/`.
+Todos los comandos se corren desde `rfbmodel1D-master/`. Los resultados (tablas CSV y figuras) quedan guardados en `rfbmodel1D-master/resultados/`.
 
-Caso base (rfbmodel1D sin modificar), que reproduce la tabla de referencia `resultados/P01_base.csv`:
+- **Caso base:** (rfbmodel1D sin modificar). Reproduce la tabla de referencia `resultados/P01_base.csv`:
 
-```bash
-.venv/bin/python tutoriales/P01_inicio.py base
-```
+    ```bash
+    .venv/bin/python tutoriales/P01_inicio.py base
+    ```
 
-Caso nuevo (Donnan, base poro) a SoC 0,2 / 0,5 / 0,9 (Tabla 1 de la guía):
+- **Caso nuevo:** (Donnan, base de poro) a SoC 0,2, 0,5 y 0,9:
 
-```bash
-.venv/bin/python tutoriales/P01_inicio.py donnan
-```
+    ```bash
+    .venv/bin/python tutoriales/P01_inicio.py donnan
+    ```
 
-Comparación caso base vs. caso nuevo, con figura principal (~2 min):
+- **Comparación caso base vs caso nuevo:**, con la figura principal:
 
-```bash
-.venv/bin/python tutoriales/P01_comparacion.py
-```
+    ```bash
+    .venv/bin/python tutoriales/P01_comparacion.py
+    ```
 
-Pruebas:
+- **Sensibilidad de los supuestos:**, genera las tablas de la sección 10.2 de `modelo.md`:
 
-```bash
-.venv/bin/python src/test_donnan_membrana.py
-```
+    ```bash
+    .venv/bin/python tutoriales/P01_revision_sensibilidad.py
+    ```
 
-```bash
-.venv/bin/python tutoriales/test_acople_donnan.py
-```
+- **Pruebas del código:**
+
+    ```bash
+    .venv/bin/python src/test_donnan_membrana.py
+    .venv/bin/python tutoriales/test_acople_donnan.py
+    ```
 
 ### 8.3 Reproducir cada figura
 
-| Figura | Script |
-| --- | --- |
-| `resultados/P01_fig_principal.png` (figura principal) | `tutoriales/P01_comparacion.py` |
-| `resultados/P01_fig_convergencia.png` (malla y tolerancia) | `tutoriales/P01_convergencia.py` (~2 min) |
-| `resultados/P01_fig1_cm_vs_soc.png` (concentraciones en la membrana) | `tutoriales/P01_figuras_donnan.py` |
-| `resultados/P01_fig2_kappa_f.png` (κ_D con y sin vanadio, y f) | `tutoriales/P01_figuras_donnan.py` |
-| `resultados/P01_tabla1.png` (Tabla 1 de la guía) | `tutoriales/P01_inicio.py donnan` |
+- `resultados/P01_fig_principal.png` (figura principal): `tutoriales/P01_comparacion.py`
+- `resultados/P01_fig_convergencia.png` (malla y tolerancia): `tutoriales/P01_convergencia.py`
+- `resultados/P01_fig1_cm_vs_soc.png` (concentraciones en la membrana): `tutoriales/P01_figuras_donnan.py`
+- `resultados/P01_fig2_kappa_f.png` (κ_D con y sin vanadio y f): `tutoriales/P01_figuras_donnan.py`
+- `resultados/P01_tabla1.png`: `tutoriales/P01_inicio.py donnan`
 
 ### 8.4 Verificación del código
 
-<!-- Redactar en una o dos líneas qué demuestra cada verificación. -->
+Cada verificación comprueba una propiedad que el modelo cumple. Todas se cumplen con un error menor al 1 % exigido.
 
-| Verificación | Criterio | Resultado |
-| --- | --- | --- |
-| Balance de carga (Faraday): V(IV) formado en tanque + cátodo frente a \|i\|·A·t/F | error < 1 % | 5×10⁻⁶ % |
-| Conservación del vanadio total | — | 2×10⁻¹⁰ relativo |
-| Corriente iónica en la membrana | \|i_io − (−500)\|/500 < 1 % | −500,000 A/m² en las 9 corridas |
-| Electroneutralidad en la membrana (Donnan) | residuo relativo < 10⁻⁸ | ≤ 9×10⁻¹⁴ |
-| Caso base reproducible | igual a la tabla de referencia | idéntico bit a bit (también desde un clon del repositorio) |
-| Malla y tolerancia | — | f, ΔV y ΔP cambian ≤ 0,13 % (detalle en [modelo.md, sección 6.4](modelo.md#64-precisión-estudio-de-malla-y-de-tolerancia)) |
+- **Balance de carga (ley de Faraday).** El V(IV) que se forma en el tanque y en el cátodo debe ser exactamente igual a la carga que pasó por la celda (|i|·A·t/F). Error: 5×10⁻⁶ %. Eso demuestra que la reacción y la corriente están bien acopladas.
+  - Donde: se calcula en cada corrida en `tutoriales/P01_inicio.py` (función `correr`). `tutoriales/P01_comparacion.py` lo imprime, se detiene si supera 1 %.
 
-Revisión detallada de los resultados y de la verificación: [docs/revision_resultados.md](docs/revision_resultados.md).
+- **Corriente en la membrana.** En modo galvanostático, la corriente iónica debe ser −500 A/m². Resultado: −500,000 A/m² en las 9 corridas. Demuestra que la modificación respeta la condición de operación, incluido el arreglo descrito en la sección 6.3 de `modelo.md`.
+  - Donde: `tutoriales/P01_comparacion.py` comprueba que |i_io − (−500)|/500 < 1 % en cada corrida e imprime "Todas las corridas: convergen, |i_io − (−500)|/500 < 1 % y balance de Faraday < 1 %".
 
-## 10. Conclusiones (resumen)
+- **Estado cuasiestacionario.** Al final de la simulación, la caída en la membrana no debe seguir cambiando. Variación de ΔΦ_m en la segunda mitad de la corrida: < 0,05 %.
+  - Donde: se calcula en `correr` (`tutoriales/P01_inicio.py`).
 
-<!--
-Resumen de dos a cuatro líneas de las conclusiones respaldadas por los resultados. Lo completo
-(conclusiones, limitaciones y trabajo futuro) va en modelo.md, sección 10.
--->
+- **Electroneutralidad en la membrana.** La carga de los iones dentro de la membrana debe compensar la carga fija. Residuo relativo ≤ 9×10⁻¹⁴ (exigido: < 10⁻⁸).
+  - Donde: `src/test_donnan_membrana.py`, prueba 1.
 
-Conclusiones completas, limitaciones y trabajo futuro: [modelo.md, sección 10](modelo.md#10-conclusiones-limitaciones-y-trabajo-futuro).
+- **Caso analítico.** Para un electrolito simple con un catión y un anión de carga 1, el Donnan tiene solución exacta. Error frente a esa solución: 9×10⁻¹⁵. Demuestra que la implementación del Donnan es correcta.
+  - Donde: `src/test_donnan_membrana.py`, prueba 2. 
+
+- **Caso base reproducible.** Con f = 1, el modelo modificado debe dar igual que el código original. Corriendo el caso base en un proceso nuevo, el resultado es idéntico  a la referencia. Demuestra que toda diferencia del caso nuevo viene de Donnan.
+  - Donde: `tutoriales/P01_inicio.py base` compara su resultado con `resultados/P01_base.csv` e imprime "idéntico bit a bit = True".
+
+- **Malla y tolerancia.** f, ΔV y ΔP cambian como máximo 0,13 % con la malla y menos de 0,001 % con la tolerancia. Demuestra que los resultados no dependen de la discretización.
+  - Donde: `tutoriales/P01_convergencia.py` guarda los errores en `resultados/P01_convergencia.csv` y genera `resultados/P01_fig_convergencia.png`.
 
 ## Declaración de uso de IA
 
