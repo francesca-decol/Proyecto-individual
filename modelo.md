@@ -1,5 +1,5 @@
 # Modelo: 
-En este documento se detalla el modelo físico y numerico del sistema. Se toma como punto de partida el rfbmodel 1D (Barros et al., 2026), donde hay un modelo 1D/0D de una batería de flujo hírbrida hidrógeno-vanadio y se resuelve el transporte de especies en el cátodo, la hidratación y la conducción de la membrana haciendo distintos balances. En el código base la conductivvidad es un parámetro que depende solo del contenido de agua, el código se modifico agregando el equilibrio de Donnan en la interfaz membrana/cátodo para corregir la conductividad según los sitios de carga fijos que ocupa el vanadio.
+En este documento se detalla el modelo físico y numerico del sistema. Se toma como punto de partida el rfbmodel 1D (Barros et al., 2026b), donde hay un modelo 1D/0D de una batería de flujo hírbrida hidrógeno-vanadio y se resuelve el transporte de especies en el cátodo, la hidratación y la conducción de la membrana haciendo distintos balances. En el código base la conductividad es un parámetro que depende solo del contenido de agua, el código se modifico agregando el equilibrio de Donnan en la interfaz membrana/cátodo para corregir la conductividad según los sitios de carga fijos que ocupa el vanadio.
 
 Este documento contiene los siguientes incisos:
 
@@ -28,7 +28,7 @@ Toda la operación ocurre en modo galvanostático a 500 A/m² y 32 °C (305,15 K
 
 ### 3.2 Fenómenos considerados
 
-Este modelo considera una amplia cantidad de fenómenos, para su estudio primero se listaraán los fenómenos presentes en el código base original (Barros et al., 2026), y luego los que se adicionaron con las modificaciones realizadas en este proyecto
+Este modelo considera una amplia cantidad de fenómenos, para su estudio primero se listaraán los fenómenos presentes en el código base original (Barros et al., 2026b), y luego los que se adicionaron con las modificaciones realizadas en este proyecto
 
 **Fenómenos del modelo base**
 - **Transporte de especies en el cátodo.** Las especies presentes en el cátodo (VO²⁺, VO₂⁺, H⁺ y HSO₄⁻) se mueven por diusión, migración en el camo eléctrico y por convección del electrolito (ecuación de Nernst-Planck). La difusividad se corrige por la porosidad con la relación de Bruggeman.
@@ -48,11 +48,11 @@ Este modelo considera una amplia cantidad de fenómenos, para su estudio primero
 - **Desplazamiento de protones por vanadio.** Dentro de la membrana, la carga positiva total tiene que igualar la carga fija de los sulfonatos, para lograr la electroneutralidad. Cada sitio que ocupa el vanadio es un sitio menos que pueden ocupar los protones, y como el vanadio se mueve mucho más lento que el H⁺, la conductividad de la membrana disminuye. Este efecto se incorpora con el factor f, que corrige la conductividad κ(λ) del modelo original.
 
 ### 3.3 Supuestos
-Los supuestos también se clasificaron según los que vienen del modelo base (Barros et al., 2026) y los que se incorporan con la modificación.
+Los supuestos también se clasificaron según los que vienen del modelo base (Barros et al., 2026b) y los que se incorporan con la modificación.
 
 **Supuestos del modelo original**
 
-- **Operación isotérmica (T = 305,15 K).** Es razonable porque la simulación dura 300s a una corriente moderada de 500 A/m², y el modelo original fue calibrado a una temperatura fija (Barros et al., 2026).
+- **Operación isotérmica (T = 305,15 K).** Es razonable porque la simulación dura 300s a una corriente moderada de 500 A/m², y el modelo original fue calibrado a una temperatura fija (Barros et al., 2026a).
 - **Modelo 1-D a través del espesor.** Solo se resuelven gradientes que son perpendiculares a la membrana. Las variaciones que ocurren a lo largo del canal se representan únicamente con el término de recirculación entre el tanque y el cátodo.
 - **Ánodo dimensionado en 0-D.** La capa catalítica y la capa de difusión de gas se representan cada una como un único volumen, porque son mucho más delgadas que el cátodo y la membrana.
 - **Velocidad del electrolito fija.** La división del caudal entre el canal y el fieltro se calcula una sola vez al inicio y se mantiene constante durante la simulación.
@@ -63,7 +63,7 @@ Los supuestos también se clasificaron según los que vienen del modelo base (Ba
 
 - **La carga fija se cuenta por volumen de poro (c_f,poro = c_f/ε = 5902 mol/m³).** El equilibrio Donnan relaciona la solución externa con el líquido interno que llena los poros de la membrana, no con el volumen total que es el polímero más agua. Es el supuesto que más afecta el resultado ya que con la carga fija por volumen de membrana hidratada, la caída de conductividad era de −3,5 % en vez de −18 % (SoC 0,2), es decir unas cinco veces menor.
 - **Donnan ideal (actividades iguales a concentraciones).** A concentraciones cercanas a 5 M los coeficientes de actividad no son 1, pero en el equilibrio Donnan aparece el cociente entre los coeficientes dentro y fuera de la membrana, que se cancela.
-- **Difusividades dentro de la membrana constantes.** Se usan los valores del código original (Barros et al., 2026) sin dependencia de λ. Por eso la conductividad Donnan absoluta (85 a 103 S/m) no se compara con la del modelo (≈ 4,6 S/m), y solo se usa el cociente f, donde un efecto de λ que afecte por igual a todos los iones se cancela. Ya que ahora se busca ver el efecto de f.
+- **Difusividades dentro de la membrana constantes.** Se usan los valores del código original (Barros et al., 2026b) sin dependencia de λ. Por eso la conductividad Donnan absoluta (85 a 103 S/m) no se compara con la del modelo (≈ 4,6 S/m), y solo se usa el cociente f, donde un efecto de λ que afecte por igual a todos los iones se cancela. Ya que ahora se busca ver el efecto de f.
 - **D_SO₄ igual a D_HSO₄.** El modelo no tiene un valor de difusividad del SO₄²⁻ en Nafion. El SO₄²⁻ aporta solo entre 1 y 2 % de la conductividad.
 - **Factor f uniforme en toda la membrana.** Se usa la composición de la cara del cátodo, donde hay más vanadio, para toda la membrana. Esto entrega el límite superior del efecto. Si la concentración de vanadio disminuyera linealmente hacia el ánodo, la caída de conductividad sería menor.
 - **Composición de la interfaz igual a la del último nodo del cátodo.** Se supone que el electrolito en contacto con la membrana tiene la misma composición que el último volumen del cátodo, calculada en la misma iteración del modelo.
@@ -222,7 +222,7 @@ Como f se recalcula en cada evaluación, queda acoplado al resto del modelo: si 
 
 ### 5.3 Nomenclatura y parámetros
 
-A continuación se encuentran todos los parámetros y sus nomenclaturas usadas en el codigo base (Barros et al., 2026)y el codigo implementado con sus valores correspondientes. Las variables marcadas como "variable" son incógnitas o resultados del modelo.
+A continuación se encuentran todos los parámetros y sus nomenclaturas usadas en el codigo base (Barros et al., 2026b)y el codigo implementado con sus valores correspondientes. Las variables marcadas como "variable" son incógnitas o resultados del modelo.
 
 **Constantes y condiciones de operación**
 
@@ -360,7 +360,7 @@ En esta sección se detallarán todos los métodos numéricos utilizados, tanto 
 
 ### 6.1 Código original y cómo resuelve las ecuaciones
 
-El modelo base es el código rfbmodel1D (Barros, Huerta y Pino-Muñoz, 2026), que acompaña el artículo de Barros et al. (2026). Este se trabajó sin modificaciones mayores, a excepción del parche descrito al final de esta sección.
+El modelo base es el código rfbmodel1D (Barros et al., 2026b), que acompaña el artículo de Barros et al. (2026a). Este se trabajó sin modificaciones mayores, a excepción del parche descrito al final de esta sección.
 
 - **Discretización espacial (volúmenes finitos)** Cada dominio 1-D se dividió en volúmenes de control, y en cada uno de ellos se plantea el balance detallado en la sección 5.1: la acumulación es igual a lo que entra menos lo que sale por sus caras, más lo que se genera adentro. Las incógnitas se guardan en el centro del volumen.
   - Cátodo: 100 volúmenes (NC = 100) en una malla que es no uniforme, más fina cerca del tanque y de la membrana, ahí los gradientes son mayores.
