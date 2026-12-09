@@ -1,6 +1,6 @@
 # Modelación del uptake de vanadio en membrana y análisis de conductividad iónica
 
-## Proyecto Individual Procesamiento de Hidrogeno para Energías Sostenibles IIQ3843 · Francesca De Col · 12 de diciembre 2026
+## Proyecto Individual Procesamiento de Hidrogeno para Energías Sostenibles IIQ3843 · Francesca De Col · 9 de diciembre 2026
 
 En el presente proyecto se modeló la incorporación del equilibrio de Donnan al modelo rfbmodel 1D (Barros et al., 2026) de una bateria de flujo hidrógeno-vanadio (HVRFB), con el objetivo de predecir como el vanadio que se absorbe en la membrana de Nafión reduce la conductividad iónica de la batería. Los resultados demuestran que la conductividad baja entre 11 y 18 % y, a 500 A/m², según su estado de carga (SoC). El modelo completo
 está en [modelo.md](modelo.md).
