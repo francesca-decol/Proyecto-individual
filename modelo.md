@@ -481,16 +481,6 @@ A modo de conclusión, es posible establecer que el equilibrio de Donnan permiti
 
 ### 10.2 Limitaciones
 
-Cada limitación se cuantificó como el cambio relativo en la caída de conductividad (1 − f), a SoC 0,2 / 0,5 / 0,9, con `tutoriales/P01_revision_sensibilidad.py` (`resultados/P01_rev_sensibilidad.csv`).
-
-- **f uniforme en toda la membrana.** Se usa la composición de la cara del cátodo, donde hay más vanadio. Si la concentración de vanadio bajara linealmente hacia el ánodo, el efecto sería 37 / 40 / 44 % menor. Por eso, la caída de 18 % es una **cota superior**.
-- **Actividades iguales a concentraciones.** Al corregir con la ecuación de Güntelberg, el efecto cambia +6 / +5 / +5 %. Con coeficientes de actividad dentro de un rango razonable, el cambio podría ir de −12 a +20 %.
-- **Difusividades del vanadio en la membrana.** Con las difusividades que usa la opción `vanadium_uptake` del código original, el efecto sería 30 / 27 / 22 % menor.
-- **Fracción de poro calculada desde c_f y no desde el λ local del modelo.** Con el λ local (10,03), el efecto cambia −5 %.
-- **D_SO₄ igual a D_HSO₄.** Al variar D_SO₄ entre 0 y el doble de D_HSO₄, el efecto cambia ±2 %.
-- **Donnan ideal.** Predice coeficientes de reparto mayores que 1 (1,88 para VO²⁺), mientras que la opción `vanadium_uptake` del código original usa ≈ 0,1. Esta diferencia no se cuantificó.
-- **Sin cruce de vanadio.** El vanadio que entra a la membrana no se transporta hacia el ánodo ni se descuenta del catolito. Su efecto no se cuantificó.
-
 A pesar de los buenos resultados obtenidos, el modelo presenta algunas limitaciones que no se consideran, estas se detallan a continuación:
 
 - **El resultado es solo un máximo:** El modelo toma como supuesto que toda la membrana tiene la misma cantidad de vanadio que en su interfaz con el cátodo, y no considera que el vanadio cruce hacia el ánodo. En realidad, el vanadio disminuye a lo largo de la membrana, por lo que la caída de conductividad real sería menor que la calculada.
