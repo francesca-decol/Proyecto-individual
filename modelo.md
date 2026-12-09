@@ -73,10 +73,15 @@ nomenclatura de la sección 5.3. Ideas de flujos a mostrar:
 - Carga/energía: corriente iónica i = −500 A/m² a través de la membrana, caída óhmica ΔΦ_m,
   potencial Donnan Δφ_D, sobrepotenciales, calor si se considera (el modelo es isotérmico: declararlo).
 - Momentum: flujo del electrolito en el fieltro (Darcy / Kozeny–Carman en el modelo).
-Guardar la imagen en una carpeta (por ejemplo figuras/esquema.png) e insertarla aquí:
-![Esquema físico](figuras/esquema.png)
 La rúbrica pide declarar si se usó IA para el esquema y para qué.
 -->
+
+![Esquema físico del modelo: tanque, cátodo poroso, membrana Nafion 115 con la interfaz Donnan y ánodo, con los flujos de masa, carga, energía y momentum](docs/figuras/esquema_fisico.svg)
+
+*Esquema físico del modelo (archivo: `docs/figuras/esquema_fisico.svg`). En verde, los flujos de
+masa; en rojo, la carga (electrones por el circuito externo y corriente iónica de H⁺); en gris,
+momentum y energía. En naranja, la modificación del proyecto: el equilibrio Donnan en la cara
+cátodo/membrana y el factor f que multiplica κ_m(λ).*
 
 *Declaración de uso de IA en el esquema:* <!-- completar -->
 
