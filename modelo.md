@@ -416,9 +416,9 @@ El modelo base es el código rfbmodel1D (Barros, Huerta y Pino-Muñoz, 2026), qu
 
 - **Resultado.** Con la solución, las 9 corridas (caso base, caso nuevo y sensibilidad, a SoC 0,2, 0,5 y 0,9) cumplen i = −500,000 A/m² y convergen con las mismas tolerancias del código original.
 
-### 6.4 Precisión: estudio de malla y de tolerancia
+### 6.4 Precisión: Estudio de convergencia y de tolerancia
 
-Para comprobar que los resultados no dependen de la discretización, el caso a SoC 0,2 (donde el efecto es mayor) se repitió con mallas más gruesas y más finas, y con tolerancias del integrador más relajadas y más estrictas. En cada configuración se corrieron el caso base y el caso nuevo. Script: `tutoriales/P01_convergencia.py`; datos: `resultados/P01_convergencia.csv`.
+Para comprobar que los resultados no dependen de la discretización, se tomó el caso a SoC 0,2 (ya que es a donde el efecto es mayor) y se repitió con mallas (cantidad de volumenes que dividen el cátodo y la memebrana) más grandes, y con tolerancias del integrador más relajadas y más estrictas. Para cada configuración se corrió el caso base y el caso nuevo en `tutoriales/P01_convergencia.py`. Los datos se encuentran en: `resultados/P01_convergencia.csv`.
 
 ![Estudio de malla y tolerancia](rfbmodel1D-master/resultados/P01_fig_convergencia.png)
 
@@ -429,11 +429,10 @@ Para comprobar que los resultados no dependen de la discretización, el caso a S
 | ΔV | 0,13 % | 5×10⁻⁴ % |
 | ΔP | 0,13 % | 5×10⁻⁴ % |
 
-Los errores de malla se miden respecto de una malla de (200, 120) y los de tolerancia respecto de rtol = 10⁻⁸.
+Los errores de malla se midieron respecto a una nueva malla de (200, 120) y los de tolerancia respecto a un nuevo rtol = 10⁻⁸.
 
-- **Malla:** con la malla usada, los resultados de la comparación cambian como máximo 0,13 % respecto de una malla cuatro veces más fina, bajo el 1 % exigido.
-- **Tolerancia:** el efecto de la tolerancia es menor a 0,001 %, así que no influye en los resultados.
-- **Caída en la membrana:** ΔΦ_m, tal como lo define la guía (entre el primer y el último centro de celda), converge más lento porque cubre solo el 98,3 % del espesor con NM = 60. Medido en el espesor completo cambia menos de 0,06 %, y el sesgo es igual en el caso base y en el nuevo, por lo que no afecta la comparación.
+- **Malla:** Con la malla actual usada, los resultados d cambian como máximo un 0,13 % respecto de una malla cuatro veces más fina, lo que es menos del 1 % exigido.
+- **Tolerancia:** El efecto de la tolerancia es menos de 0,001 %, por lo que no influye en los resultados.
 
 ## 9. Análisis e interpretación de resultados
 
