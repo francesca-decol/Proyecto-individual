@@ -477,38 +477,32 @@ Para analizar las modificaciones alcodigo se compara el caso base (rfbmodel1D si
 
 ### 10.1 Conclusiones
 
-<!--
-Conclusiones RESPALDADAS por los resultados de la sección 9 (con sus números). Responder la
-pregunta del proyecto: cuánto baja κ de la membrana entre SoC 0,2 y 0,9 por el vanadio absorbido
-según Donnan, y cuánto cambia la caída óhmica y el voltaje a 500 A/m².
--->
+A modo de conclusión, es posible establecer que el equilibrio de Donnan permitió predecir la conductividad de la membrana a partir de la composición del electrolito. Con esto, se resuelve la brecha principal encontrada en la literatura, donde la conductividad era ajustada al contenido de agua, y no predicha. El vanadio absorbido por la membrana redujo la conductividad de esta entre 10,9 y 18% (SoC 0,9 y 0,2) en el proceso de descarga de la batería a 500 A/m². COmo consecuencia de esto, la caída óhmica de la membrana aumentó entre 12,3 y 22,0 %, y el voltaje de la celda baja entre 1,85 y 3,26 mV. Esto se debe a que el vanadio desplaza protones de la membrana, y el efecto es mayor a un bajo SoC, porque ahí domina el VO²⁺ (z = 2), que Donnan favorece para ocupar más cargas fijas de la membrana. El impacto que tiene esto sobre la potencia de la batería es bajo (máximo 0,31 %), porque en esta celda específica, la membrana solo ocupada 1,3 % del voltaje total. Adicionalmente, el resultado depende en gran parte de sobre qué volumen se cuentan las cargas fijas, ya que contando todo el columen de membrana hidratada, el efecto es cinco veces menor.
 
 ### 10.2 Limitaciones
 
-<!--
-Cuantificadas con resultados/P01_rev_sensibilidad.csv (cambio relativo de 1 − f, base poro,
-SoC 0,2 / 0,5 / 0,9). Redactar cada una en una o dos líneas.
--->
+Cada limitación se cuantificó como el cambio relativo en la caída de conductividad (1 − f), a SoC 0,2 / 0,5 / 0,9, con `tutoriales/P01_revision_sensibilidad.py` (`resultados/P01_rev_sensibilidad.csv`).
 
-| Limitación | Efecto en 1 − f (SoC 0,2 / 0,5 / 0,9) |
-| --- | --- |
-| Actividades iguales a concentraciones (corrección de Güntelberg) | +6 / +5 / +5 % |
-| Actividades con γ_s/γ_m entre 0,8^z² y 1,25^z² | entre −12 % y +20 % |
-| D_SO₄²⁻ = D_HSO₄⁻ (probado entre 0 y 2·D_HSO₄⁻) | ±2 % |
-| f uniforme en la membrana (si el V bajara linealmente hacia el ánodo) | −37 / −40 / −44 % → el resultado es una cota superior |
-| ε obtenido de c_f en vez del λ local del modelo (10,03) | −5 % |
-| D_V de la rama `vanadium_uptake` del código original | −30 / −27 / −22 % |
-| Donnan ideal: coeficientes de reparto > 1 (1,88 para VO²⁺), mientras `update_vanadium` usa ≈ 0,1 | no cuantificado |
-| Membrana sin cruce de vanadio (pared sin flujo en el modelo) | no cuantificado |
+- **f uniforme en toda la membrana.** Se usa la composición de la cara del cátodo, donde hay más vanadio. Si la concentración de vanadio bajara linealmente hacia el ánodo, el efecto sería 37 / 40 / 44 % menor. Por eso, la caída de 18 % es una **cota superior**.
+- **Actividades iguales a concentraciones.** Al corregir con la ecuación de Güntelberg, el efecto cambia +6 / +5 / +5 %. Con coeficientes de actividad dentro de un rango razonable, el cambio podría ir de −12 a +20 %.
+- **Difusividades del vanadio en la membrana.** Con las difusividades que usa la opción `vanadium_uptake` del código original, el efecto sería 30 / 27 / 22 % menor.
+- **Fracción de poro calculada desde c_f y no desde el λ local del modelo.** Con el λ local (10,03), el efecto cambia −5 %.
+- **D_SO₄ igual a D_HSO₄.** Al variar D_SO₄ entre 0 y el doble de D_HSO₄, el efecto cambia ±2 %.
+- **Donnan ideal.** Predice coeficientes de reparto mayores que 1 (1,88 para VO²⁺), mientras que la opción `vanadium_uptake` del código original usa ≈ 0,1. Esta diferencia no se cuantificó.
+- **Sin cruce de vanadio.** El vanadio que entra a la membrana no se transporta hacia el ánodo ni se descuenta del catolito. Su efecto no se cuantificó.
+
+A pesar de los buenos resultados obtenidos, el modelo presenta algunas limitaciones que no se consideran, estas se detallan a continuación:
+
+- **El resultado es solo un máximo:** El modelo toma como supuesto que toda la membrana tiene la misma cantidad de vanadio que en su interfaz con el cátodo, y no considera que el vanadio cruce hacia el ánodo. En realidad, el vanadio disminuye a lo largo de la membrana, por lo que la caída de conductividad real sería menor que la calculada.
+- **El equilibrio Donnan se resolvió como si la solución fuera ideal:** En soluciones tan concentradas como el catolito (~5 M), los iones interactúan entre sí y su concentración efectiva no es igual a la real. Corregir esto cambia el resultado con una corrección simple, y podría cambiarlo más con un modelo que considere las actividades.
+- **El resultado depende de parámetros de la membrana que no fueron medidos:** La carga fija por volumen de poro y las difusividades del vanadio vienen de los valores del modelo original, no de mediciones. Estos además son los parámetros que más influyen. Contar la carga fija por volumen de membrana hidratada reduce el efecto cerca de cinco veces.
+- **No hay validación experimental:** Los resultados son predicciones del modelo, no hay una comparación con mediciones de conductividad o de resistencia de una bateria real.
+- **El alcance de la simulación es acotado:** Solo se simuló la descarga a una corriente (500 A/m²), a una temperatura constante y durante 300s. El modelo no muestra cómo cambia el efecto a lo largo de un ciclo completo ni a otras corrientes u otros tiempos.
 
 ### 10.3 Trabajo futuro
 
-<!--
-Ideas que salen de las limitaciones (elegir y redactar): coeficientes de actividad en ambas fases;
-perfil de vanadio en la membrana con cruce (crossover); difusividades de vanadio medidas en la
-membrana; dependencia de c_f,poro con λ local; ciclo completo de carga y descarga con CeldaDonnan
-(la guía P01 lo propone como "ampliado"; su script 02_ciclo_carga_descarga.py no está en este repositorio).
--->
+Con el objetivo de abordar estas limitaciones, hay ciertas cosas que se pueden tomar en consideración para futuras mejores. En primer lugar se debería resolver el perfil de vanadio dentro de la memebrana e incluir su cruce hacia el ánodo, esto permitiría tener el efecto real en vez de un máximo. Otra mejora que se podría hacer es incluir los coeficientes de actividad en la solución, para no trabajar con el catolito como una solución ideal. También, se deberían usar parámetros medidos de la membranam como la carga fija por volumen de pori y las difusividades del vanadio en el Nafion, esto mejoraría los resultados. Además, se pdrían validar los resultados con mediciones de experimentos reales. Por último, ta,bién recomendaría en un futuro simular un ciclo completo de esta bateria, es decir la carga y la descarga, para ver el efecto del vanadio en el tiempo, y a distintas corrientes.
+
 
 ## Referencias
 
