@@ -1,64 +1,53 @@
 # Modelación del uptake de vanadio en membrana y análisis de conductividad iónica
 
-## Proyecto Individual Procesamiento de Hidrogeno para Energpias Renovables IIQ3843 · Francesca De Col · 12 de diciembre 2026
+## Proyecto Individual Procesamiento de Hidrogeno para Energías Sostenibles IIQ3843 · Francesca De Col · 12 de diciembre 2026
 
-En el presente proyecto se modela la incorporación del equilibrio de Donnan al modelo rfbmodel 1D (Barros et al., 2026) de una bateria de flujo hidrógeno-vanadio, con el objetivo de predecir como el vanadio que se absorbe en la membrana de Nafión reduce la conductividad iónica de la batería. Los resultados demuestran que la conductividad baja entre 11 y 18 % y, a 500 A/m², según su estado de carga (SoC). El modelo completo
+En el presente proyecto se modeló la incorporación del equilibrio de Donnan al modelo rfbmodel 1D (Barros et al., 2026) de una bateria de flujo hidrógeno-vanadio (HVRFB), con el objetivo de predecir como el vanadio que se absorbe en la membrana de Nafión reduce la conductividad iónica de la batería. Los resultados demuestran que la conductividad baja entre 11 y 18 % y, a 500 A/m², según su estado de carga (SoC). El modelo completo
 está en [modelo.md](modelo.md).
 
 
-
+## Figura principal:
 ![Figura principal: caída de conductividad de la membrana y pérdida de potencia por vanadio absorbido](rfbmodel1D-master/resultados/P01_fig_principal.png)
 
-*Figura principal. Efecto del vanadio absorbido por la membrana en una HVRFB descargando a
-500 A/m² y 32 °C. (a) Caída de la conductividad iónica de la membrana, 1 − f, en función del
-estado de carga (SoC); la línea es el equilibrio Donnan con la composición del tanque y los puntos
-son la simulación acoplada. (b) Potencia perdida respecto del caso base (rfbmodel1D sin
-modificar). En azul, el caso nuevo con la carga fija por volumen de poro (5902 mol/m³); en gris,
-la sensibilidad con la carga fija por volumen hidratado (1390 mol/m³). Generada con
-`tutoriales/P01_comparacion.py`.*
+*Efecto del vanadio absorbido en la membrana en una HVRFB en proceso de descarga a
+500 A/m² y 32 °C. (a) Caída de  conductividad iónica de la membrana en función del
+estado de carga (SoC). (b) Potencia perdida respecto al caso base (rfbmodel1D sin
+agregar Donnan). En azul, está el caso  con la carga fija por volumen de poro (5902 mol/m³) y en gris, la carga fija por volumen hidratado (1390 mol/m³). La figuta se generó con el codifo en al archivo `tutoriales/P01_comparacion.py`.*
 
 ## 1. Tecnología e impacto en la transición energética
 
-<!--
-Criterio 1: explicar la tecnología (batería de flujo híbrida hidrógeno–vanadio, HVRFB) y su
-impacto en la transición energética. Al menos 3 referencias bibliográficas y 1 referencia
-industrial o de prensa.
--->
+Durante el 2025, Chile desperdició 6084 GWh de energía renovable, 7,8 % más que el año anterior (ACERA, 2026). Este fenómeno se conoce como vertimiento y ocurre cuando se genera más energía de la que se alcanza a consumir, almacenar o transportar, por lo que se detiene la producción de plantas que podrían seguir funcionando. Entre 2022 y mayo de 2025, esto significó 562 millones de dólares en ingresos perdidos (Suárez, 2025).
+
+Pese a que el almacenamiento energético se duplicó a 2071 MW entre junio del 2025 y marzo del 2026 (El Desconcierto, 2026), en enero del 2026 se perdió el 22,9 % de la energía solar y eólica generada (Reporte Minero, 2026). La limitación actual de la transición energética no está en la generación sino en el almacenamiento, que debe ser de larga duración para estabilizar la red (Barros et al., 2026), como el que ofrecen las baterías de flujo.
+
+La ventaja de usar una batería de flujo es que el tamaño del tanque, que determina la cantidad de energía, y el tamaño de la celda, que determina la potencia, se escalan por separado, lo que sirve para almacenamientos de larga duración, que es lo que se necesita para el problema del vertimiento. Las baterías de flujo híbridas, como la de hidrógeno-vanadio (HVRFB), reemplazan una de las mitades de electrolitos líquidos por un electrodo de gas, lo que facilita el balance del electrolito (Barros et al., 2026). Además, como usan vanadio solo en un lado, necesitan la mitad del electrolito de vanadio que una batería de todo vanadio, lo que representa entre el 30 y el 50% del costo (IDTechEx, s. f.), por lo que se abarata la batería.
+
+La HVRFB funciona con tres componentes principales: el cátodo con VO²⁺/VO₂⁺ en ácido sulfúrico, el ánodo de H₂ gaseoso sobre Pt y una membrana de intercambio catiónico de Nafion (Barros et al., 2026). Cuando la batería se descarga, los protones H⁺ cruzan la membrana desde el ánodo hacia el cátodo, y los electrones van del ánodo al cátodo por un circuito externo. El rol de la membrana es conducir los H⁺, y en esta batería es la principal fuente de pérdida de voltaje (Ye et al., 2025). Además, tiene un problema. La membrana tiene cargas negativas fijas, que permiten la conducción de protones, pero que también atraen iones de vanadio (VO²⁺ y VO₂⁺) del cátodo, que ocupan el lugar de los protones y reducen su conductividad (Tang et al., 2013; Elgammal et al., 2017). Si la membrana conduce menos, se pierde voltaje, baja la eficiencia y sube el costo por kWh.
 
 ## 2. Brecha, modificación y resultado principal
 
 ### 2.1 Brecha
 
-<!--
-Brecha en la literatura (con referencias). Desde el código: el modelo original calcula κ de la
-membrana solo con el contenido de agua, κ(λ), suponiendo que todos los sitios fijos están ocupados
-por protones (c_H = c_f), e ignora el vanadio absorbido. La opción vanadium_uptake=True del código
-falla al inicializar y usa coeficientes de reparto empíricos ≈ 0,1.
--->
+En la literatura, las celdas HVRFB tienen su conductividad ajustada pero no predicha a partir de la composición del electrolito. Esto es un problema porque la conductividad cambia con el SoC y una conductividad ajustada no puede reflejar cómo cambia la membrana con el SoC en condiciones distintas a la cual se ajustó. Sí se ha demostrado el efecto de que el vanadio absorbido en la membrana baja la conductividad del Nafion (Tang et al., 2013; Elgammal et al., 2017). Otros estudios modelan la HVRFB y toman esa pérdida como una resistencia ajustada (Ye et al., 2025) o usan el equilibrio de Donnan pero para el cruce de vanadio, no para la conductividad (Lei et al., 2015). Esto indica que el método existe pero aún no se ha conectado en un modelo para la HVRFB, la composición del electrolito para predecir la conductividad según el SoC.
+
+Adicionalmente, el código base (rfbmodel1D; Barros et al., 2026) también presentó limitaciones respecto al cálculo de conductividad. En primer lugar, la conductividad se calcula usando solo el agua como parámetro y también supone que todos los sitios fijos están ocupados por protones. Además, el código tiene una opción para considerar el vanadio en la membrana (vanadium_uptake=True), pero esta falla al inicializar y, además, calcula el vanadio absorbido con coeficientes fijos medidos experimentalmente (0,12 para V(IV) y 0,10 para V(V)), que no dependen de la composición del electrolito.
 
 ### 2.2 Modificación al código
 
-<!--
-Explicar con palabras propias. Hechos:
-- Equilibrio Donnan en la cara cátodo/membrana para H+, VO2+ (z = 2), VO2+ (z = 1), HSO4- y SO4 2-.
-- Conductividad por Nernst–Einstein; factor f = κ_D(con vanadio)/κ_D(sin vanadio) que multiplica
-  la κ(λ) original en cada evaluación del modelo.
-- Carga fija por volumen de líquido de poro: c_f,poro = c_f/ε = 5902 mol/m³ (ε = 0,2355).
-- Implementado sin tocar rfbmodel1D/: módulo src/donnan_membrana.py y subclase CeldaDonnan
-  (ver sección 7). Ecuaciones en modelo.md, sección 5.2.
--->
+Para solucionar las brechas descritas anteriormente se optó por implementar el equilibrio de Donnan en la interfaz entre la membrana y el cátodo. Este funciona de la siguiente manera: las cargas negativas fijas de la membrana crean una diferencia de potencial en la interfaz (Δφ_D) que atrae cationes y repele aniones con mayor fuerza mientras mayor sea su carga (se favorece VO²⁺). Δφ_D está fijado por electroneutralidad, lo que significa que las cargas de los iones compensan las cargas fijas. Luego, se aplica la ecuación de Nernst-Einstein para encontrar el aporte de cada ion según su carga a la conductividad. Debido a esto el equilibrio Donnan permite predecir la conductividad, que cambia según cada SoC ya que ahí cambia la composición del electrolito.
+
+El código base tomaba la conductividad como κ(λ), luego aplicaba la Ley de Ohm en la membrana, y con eso calculaba la caída óhmica. Los cambios realizados al código consideran el estado de carga. El SoC fija la composición del electrolito (proporción VO²⁺/VO₂⁺), y el modelo de celda calcula cómo queda esa composición en la interfaz. Primero se calcula κ(λ) con el código base, luego se lee la composición del electrolito (VO²⁺, VO₂⁺, H⁺ y HSO₄⁻), lo que depende del SoC, luego se resuelve el equilibrio de Donnan para obtener la composición dentro de la membrana, luego se calcula κ_D con vanadio y sin vanadio, y su cociente f, y por último se corrige la conductividad como κ = κ(λ) · f. El parámetro f conserva el efecto del agua del modelo original.
+
+Para esto, al código base también se le modificó la forma en que se cuantifican las cargas fijas (c_f) que son las cargas negativas de la membrana. El código base usa 1390 mol/m³ pero eso considera el volumen total del Nafion que incluye el polímero de su estructura donde no hay iones, y el agua que llena sus poros, por donde pasa la corriente. Esto es relevante porque Donnan compara el líquido de adentro con el líquido de afuera por lo que se debe ser consistente y contar las cargas fijas por volumen de líquido. Para esto se debió encontrar la fracción de agua (ε). Dividiendo las cargas fijas originales por la fracción de agua se obtuvo c_f,poro = 5902 mol/m³, lo que significa que la carga fija por volumen de líquido es unas 4 veces mayor de lo que se estaba considerando.
+
+La modificación principal al código se encuentra en un nuevo archivo: `src/donnan_membrana.py`. Este incluye dos nuevas funciones. La primera es donnan(), que recibe la composición del electrolito y devuelve la composición dentro de la membrana, y la segunda es kappa_donnan(), que recibe la composición y aplica Nernst-Einstein para retornar la conductividad. Luego, la subclase CeldaDonnan recibe la celda original y reescribe el método "update_kappa_io_m", que el resto del modelo llama en cada evaluación para obtener la conductividad en la membrana. Luego, cuando el código busca κ, llama primero al código original para obtener κ(λ) y luego lo multiplica por f. Cuando f = 1, CeldaDonnan reproduce lo mismo que el caso base. Esto se encuentra más detallado en [modelo.md](modelo.md).
 
 ### 2.3 Resultado principal
+Como se evidencia en la figura principal, el vanadio absorbido baja la conductividad de la membrana entre 11 y 18% y la celda pierde entre 0,9 y 1,6 W/m² de potencia. Ambos gráficos muestran los resultados usando el volumen de poro y, en gris, la sensibilidad usando el volumen hidratado, con la que el efecto sería unas 5 veces menor; el gráfico de la derecha compara la potencia con el caso base.
 
-<!-- Explicar la figura de arriba. Números (caso nuevo vs. caso base, 500 A/m²): -->
+El vanadio que se absorbe desplaza a los protones de la membrana, en concreto a SoC 0,2 el H⁺ dentro de la membrana baja de 8367 a 6805 mol/m³. Los protones conducen casi toda la corriente por lo que menos protones significa menos conductividad. El efecto es mayor con la batería descargada (−18 % a SoC 0,2) que cargada (−10,9 % a 0,9). Cuando la batería se descarga domina el VO²⁺, y por Donnan se concentra más en la membrana y desplaza más protones.
 
-| SoC | Caída de κ de la membrana | Caída óhmica de la membrana, ΔΦ_m | Pérdida de voltaje | Potencia perdida extra |
-| --- | --- | --- | --- | --- |
-| 0,2 | −18,0 % | 13,47 → 16,43 mV (+22,0 %) | −3,26 mV | 1,63 W/m² (0,31 %) |
-| 0,5 | −15,6 % | 13,56 → 16,07 mV (+18,5 %) | −2,76 mV | 1,38 W/m² (0,25 %) |
-| 0,9 | −10,9 % | 13,68 → 15,35 mV (+12,3 %) | −1,85 mV | 0,92 W/m² (0,16 %) |
-
-Comparación completa e interpretación: [modelo.md, sección 9](modelo.md#9-análisis-e-interpretación-de-resultados).
+El análisis completo se encuentra en [modelo.md, sección 9](modelo.md#9-análisis-e-interpretación-de-resultados).
 
 ## 7. Estructura del código
 
