@@ -132,7 +132,7 @@ Todos los comandos se corren desde `rfbmodel1D-master/`. Los resultados (tablas 
     .venv/bin/python tutoriales/P01_inicio.py base
     ```
 
-- **Caso nuevo:** (Donnan, base de poro) a SoC 0,2, 0,5 y 0,9:
+- **Caso nuevo:** (Donnan, base de poro) para SoC 0,2, 0,5 y 0,9:
 
     ```bash
     .venv/bin/python tutoriales/P01_inicio.py donnan
@@ -144,7 +144,7 @@ Todos los comandos se corren desde `rfbmodel1D-master/`. Los resultados (tablas 
     .venv/bin/python tutoriales/P01_comparacion.py
     ```
 
-- **Sensibilidad de los supuestos:** Genera las tablas de la sección 10.2 de `modelo.md`:
+- **Sensibilidad de los supuestos:** 
 
     ```bash
     .venv/bin/python tutoriales/P01_revision_sensibilidad.py
@@ -169,22 +169,22 @@ Todos los comandos se corren desde `rfbmodel1D-master/`. Los resultados (tablas 
 
 Cada verificación comprueba una propiedad que el modelo cumple. Todas se cumplen con un error menor al 1 % exigido.
 
-- **Balance de carga (ley de Faraday).** El V(IV) que se forma en el tanque y en el cátodo debe ser exactamente igual a la carga que pasó por la celda (|i|·A·t/F). Error: 5×10⁻⁶ %. Eso demuestra que la reacción y la corriente están bien acopladas.
-  - Donde: se calcula en cada corrida en `tutoriales/P01_inicio.py` (función `correr`). `tutoriales/P01_comparacion.py` lo imprime, se detiene si supera 1 %.
+- **Balance de carga:** El V(IV) que se forma en el tanque y en el cátodo debe ser exactamente igual a la carga que pasó por la celda (|i|·A·t/F). Error: 5×10⁻⁶ %. Eso demuestra que la reacción y la corriente están bien acopladas.
+  - Donde: se calcula en cada corrida en `tutoriales/P01_inicio.py` (función `correr`). `tutoriales/P01_comparacion.py` lo imprime y se detiene si supera 1 %.
 
-- **Corriente en la membrana.** En modo galvanostático, la corriente iónica debe ser −500 A/m². Resultado: −500,000 A/m² en las 9 corridas. Demuestra que la modificación respeta la condición de operación, incluido el arreglo descrito en la sección 6.3 de `modelo.md`.
+- **Corriente en la membrana:** En modo galvanostático, la corriente iónica debe ser −500 A/m². Resultado: −500,000 A/m² en las 9 corridas. Demuestra que la modificación mantiene la condición de operación.
   - Donde: `tutoriales/P01_comparacion.py` comprueba que |i_io − (−500)|/500 < 1 % en cada corrida e imprime "Todas las corridas: convergen, |i_io − (−500)|/500 < 1 % y balance de Faraday < 1 %".
 
-- **Estado cuasiestacionario.** Al final de la simulación, la caída en la membrana no debe seguir cambiando. Variación de ΔΦ_m en la segunda mitad de la corrida: < 0,05 %.
+- **Estado cuasiestacionario:** Al final de la simulación, la caída en la membrana no debe seguir cambiando. Variación de ΔΦ_m en la segunda mitad de la corrida: < 0,05 %.
   - Donde: se calcula en `correr` (`tutoriales/P01_inicio.py`).
 
-- **Electroneutralidad en la membrana.** La carga de los iones dentro de la membrana debe compensar la carga fija. Hay un residuo relativo ≤ 9×10⁻¹⁴ (exigido: < 10⁻⁸).
+- **Electroneutralidad en la membrana:** La carga de los iones dentro de la membrana debe compensar la carga fija. Hay un residuo relativo ≤ 9×10⁻¹⁴ (exigido: < 10⁻⁸).
   - Donde: `src/test_donnan_membrana.py`, prueba 1.
 
-- **Caso analítico.** Para un electrolito simple con un catión y un anión de carga 1, el Donnan tiene solución exacta. El error frente a esa solución es de 9×10⁻¹⁵. Demuestra que la implementación del Donnan es correcta.
+- **Caso analítico.** Para un electrolito simple con un catión y un anión de carga 1, el Donnan tiene solución exacta. El error frente a esa solución es de 9×10⁻¹⁵. Demuestra que la implementación de Donnan es correcta.
   - Donde: `src/test_donnan_membrana.py`, prueba 2. 
 
-- **Caso base reproducible.** Con f = 1, el modelo modificado debe dar igual que el código original. Corriendo el caso base en un proceso nuevo, el resultado es idéntico  a la referencia. Demuestra que toda diferencia del caso nuevo viene de Donnan.
+- **Caso base reproducible.** Con f = 1, el modelo modificado debe dar igual que el código base. Corriendo el caso base en un proceso nuevo, el resultado es idéntico. Demuestra que toda diferencia viene de Donnan.
   - Donde: `tutoriales/P01_inicio.py base` compara su resultado con `resultados/P01_base.csv` e imprime "idéntico bit a bit = True".
 
 - **Malla y tolerancia.** f, ΔV y ΔP cambian como máximo 0,13 % con la malla y menos de 0,001 % con la tolerancia. Demuestra que los resultados no dependen de la discretización.
@@ -192,8 +192,4 @@ Cada verificación comprueba una propiedad que el modelo cumple. Todas se cumple
 
 ## Declaración de uso de IA
 
-<!--
-Obligatoria al final del README (ver la última página de la rúbrica). Formato de referencia, el
-mismo que usa el profesor en la rúbrica:
-herramienta y versión, fechas, para qué se usó y qué fue decisión propia y revisión propia.
--->
+
