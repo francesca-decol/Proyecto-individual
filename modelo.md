@@ -1,6 +1,16 @@
 # Modelo: 
 En este documento se detalla el modelo físico y numerico del sistema. Se toma como punto de partida el rfbmodel 1D (Barros et al., 2026), donde hay un modelo 1D/0D de una batería de flujo hírbrida hidrógeno-vanadio y se resuelve el transporte de especies en el cátodo, la hidratación y la conducción de la membrana haciendo distintos balances. En el código base la conductivvidad es un parámetro que depende solo del contenido de agua, el código se modifico agregando el equilibrio de Donnan en la interfaz membrana/cátodo para corregir la conductividad según los sitios de carga fijos que ocupa el vanadio.
 
+Este documento contiene los siguientes incisos:
+
+- **3. Descripción del modelo físico** 
+- **4. Esquema físico** 
+- **5. Descripción del modelo matemático** 
+- **6. Métodos numéricos** 
+- **9. Análisis e interpretación de resultados** 
+- **10. Conclusiones, limitaciones y trabajo futuro**
+- **Referencias**
+
 ## 3. Descripción del modelo físico
 
 ### 3.1 Sistema
