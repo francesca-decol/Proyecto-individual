@@ -446,6 +446,31 @@ Los errores de malla se midieron respecto a una nueva malla de (200, 120) y los 
 
 ## 9. Análisis e interpretación de resultados
 
+Se comparan el caso base (rfbmodel1D sin modificar) y el caso nuevo (conductividad de la membrana corregida con el equilibrio Donnan, carga fija por volumen de poro), en descarga galvanostática a 500 A/m² y 32 °C durante 300 s, a SoC 0,2, 0,5 y 0,9.
+
+![Figura principal](rfbmodel1D-master/resultados/P01_fig_principal.png)
+
+| SoC | κ_m [S/m]: base → nuevo (Δ %) | ΔΦ_m [mV]: base → nuevo (Δ %) | V [V]: base → nuevo (ΔV) | ΔP [W/m²] (% de P_base) |
+| --- | --- | --- | --- | --- |
+| 0,2 | 4,646 → 3,809 (−18,0 %) | 13,47 → 16,43 (+22,0 %) | 1,0574 → 1,0542 (−3,26 mV) | 1,63 (0,31 %) |
+| 0,5 | 4,617 → 3,896 (−15,6 %) | 13,56 → 16,07 (+18,5 %) | 1,0967 → 1,0940 (−2,76 mV) | 1,38 (0,25 %) |
+| 0,9 | 4,578 → 4,078 (−10,9 %) | 13,68 → 15,35 (+12,3 %) | 1,1494 → 1,1475 (−1,85 mV) | 0,92 (0,16 %) |
+
+ΔP = |i|·(V_base − V_nuevo) es la potencia que se pierde por unidad de área por el efecto del vanadio. Datos: `resultados/P01_comparacion_base_vs_nuevo.csv`, generados con `tutoriales/P01_comparacion.py`.
+
+- **Qué cambia.** Al incluir el vanadio absorbido, la conductividad de la membrana baja entre 10,9 y 18,0 %, y la caída de potencial en la membrana sube entre 12,3 y 22,0 %. El efecto es mayor a SoC bajo.
+
+- **Por qué baja la conductividad.** El vanadio no baja la conductividad porque conduzca mal, sino porque desplaza protones de la membrana. Los protones aportan entre 98,8 y 99,6 % de la conductividad calculada con el Donnan, y el vanadio menos de 0,2 %. A SoC 0,2, la concentración de H⁺ dentro de la membrana baja de 8367 a 6805 mol/m³ (−19 %), porque parte de los sitios de carga fija pasa a estar ocupada por vanadio, que se mueve mucho más lento (`resultados/P01_rev_aportes_kappa.csv`).
+
+- **Por qué el efecto es mayor a SoC bajo.** A SoC bajo domina el VO²⁺ (z = 2) y a SoC alto el VO₂⁺ (z = 1). Como el reparto Donnan depende de la carga del ion, el VO²⁺ entra en mayor cantidad a la membrana y cada uno ocupa dos sitios de carga fija, así que desplaza más protones.
+
+- **Por qué la caída en la membrana sube más de lo que baja la conductividad.** Como la corriente es fija, la caída óhmica es inversamente proporcional a la conductividad (ΔΦ_m = |i|·L_m/κ_m). Por eso ΔΦ_m aumenta en un factor 1/f: a SoC 0,2, 13,47/0,8197 = 16,43 mV. Una caída de 18 % en κ_m se traduce en un aumento de 22 % en ΔΦ_m.
+
+- **Efecto en el voltaje.** El voltaje de la celda baja entre 1,85 y 3,26 mV. El aumento de ΔΦ_m explica cerca del 90 % de esa pérdida (2,96 de 3,26 mV a SoC 0,2), así que casi todo el efecto sobre la celda viene de la membrana.
+
+- **Métrica de rendimiento.** La potencia perdida es como máximo 1,63 W/m², un 0,31 % de la potencia de la celda. Es pequeña aunque la resistencia de la membrana suba hasta 22 %, porque en esta celda la membrana representa solo ~1,3 % del voltaje (13,5 mV de ~1,06 V). El efecto sería más importante en condiciones donde la membrana pesa más en el voltaje, por ejemplo a mayor corriente.
+
+- **Sensibilidad a la base de volumen.** Si la carga fija se cuenta por volumen de membrana hidratada en vez de volumen de poro, la caída de conductividad es cerca de cinco veces menor (−3,5 % a SoC 0,2; en gris en la figura). Es el supuesto que más influye en el resultado (sección 3.3).
 <!--
 Criterio 9: comparación CUANTITATIVA caso base vs. caso nuevo (tablas o figuras con diferencias
 relativas), interpretada con los fenómenos físicos y con la métrica de rendimiento.
