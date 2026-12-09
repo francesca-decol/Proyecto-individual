@@ -5,6 +5,15 @@
 En el presente proyecto se modeló la incorporación del equilibrio de Donnan al modelo rfbmodel 1D (Barros et al., 2026) de una bateria de flujo hidrógeno-vanadio (HVRFB), con el objetivo de predecir como el vanadio que se absorbe en la membrana de Nafión reduce la conductividad iónica de la batería. Los resultados demuestran que la conductividad baja entre 11 y 18 % y, a 500 A/m², según su estado de carga (SoC). El modelo completo
 está en [modelo.md](modelo.md).
 
+Este README contiene los siguientes incisos:
+- **Figura Principal**
+- **1. Tecnología e impacto en la transición energética**
+- **2. Brecha, modificación y resultado principal**
+- **7. Estructura del código**
+- **8. Reproducibilidad y verificación**
+- **Declaración de uso de IA**
+
+
 
 ## Figura principal:
 ![Figura principal: caída de conductividad de la membrana y pérdida de potencia por vanadio absorbido](rfbmodel1D-master/resultados/P01_fig_principal.png)
@@ -107,7 +116,7 @@ Las dependencias se extraen desde lo que fija el código base en [`rfbmodel1D-ma
     .venv/bin/pip install -r requirements.txt
     ```
 
-4. Comprobar que la instalación quedó bien (imprime imprimir `3.10.6` y `ok`):
+4. Comprobar que la instalación quedó bien (imprime `3.10.6` y `ok`):
 
     ```bash
     .venv/bin/python -c "import sys, rfbmodel1D, solve_dae; print(sys.version.split()[0]); print('ok')"
@@ -117,7 +126,7 @@ Las dependencias se extraen desde lo que fija el código base en [`rfbmodel1D-ma
 
 Todos los comandos se corren desde `rfbmodel1D-master/`. Los resultados (tablas CSV y figuras) quedan guardados en `rfbmodel1D-master/resultados/`.
 
-- **Caso base:** (rfbmodel1D sin modificar). Reproduce la tabla de referencia `resultados/P01_base.csv`:
+- **Caso base:** (rfbmodel1D sin modificar). `resultados/P01_base.csv`:
 
     ```bash
     .venv/bin/python tutoriales/P01_inicio.py base
@@ -129,13 +138,13 @@ Todos los comandos se corren desde `rfbmodel1D-master/`. Los resultados (tablas 
     .venv/bin/python tutoriales/P01_inicio.py donnan
     ```
 
-- **Comparación caso base vs caso nuevo:**, con la figura principal:
+- **Comparación caso base vs caso nuevo:** Con la figura principal:
 
     ```bash
     .venv/bin/python tutoriales/P01_comparacion.py
     ```
 
-- **Sensibilidad de los supuestos:**, genera las tablas de la sección 10.2 de `modelo.md`:
+- **Sensibilidad de los supuestos:** Genera las tablas de la sección 10.2 de `modelo.md`:
 
     ```bash
     .venv/bin/python tutoriales/P01_revision_sensibilidad.py
@@ -169,10 +178,10 @@ Cada verificación comprueba una propiedad que el modelo cumple. Todas se cumple
 - **Estado cuasiestacionario.** Al final de la simulación, la caída en la membrana no debe seguir cambiando. Variación de ΔΦ_m en la segunda mitad de la corrida: < 0,05 %.
   - Donde: se calcula en `correr` (`tutoriales/P01_inicio.py`).
 
-- **Electroneutralidad en la membrana.** La carga de los iones dentro de la membrana debe compensar la carga fija. Residuo relativo ≤ 9×10⁻¹⁴ (exigido: < 10⁻⁸).
+- **Electroneutralidad en la membrana.** La carga de los iones dentro de la membrana debe compensar la carga fija. Hay un residuo relativo ≤ 9×10⁻¹⁴ (exigido: < 10⁻⁸).
   - Donde: `src/test_donnan_membrana.py`, prueba 1.
 
-- **Caso analítico.** Para un electrolito simple con un catión y un anión de carga 1, el Donnan tiene solución exacta. Error frente a esa solución: 9×10⁻¹⁵. Demuestra que la implementación del Donnan es correcta.
+- **Caso analítico.** Para un electrolito simple con un catión y un anión de carga 1, el Donnan tiene solución exacta. El error frente a esa solución es de 9×10⁻¹⁵. Demuestra que la implementación del Donnan es correcta.
   - Donde: `src/test_donnan_membrana.py`, prueba 2. 
 
 - **Caso base reproducible.** Con f = 1, el modelo modificado debe dar igual que el código original. Corriendo el caso base en un proceso nuevo, el resultado es idéntico  a la referencia. Demuestra que toda diferencia del caso nuevo viene de Donnan.
