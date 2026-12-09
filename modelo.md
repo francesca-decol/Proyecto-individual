@@ -9,7 +9,6 @@ Este documento contiene los siguientes incisos:
 - **6. Métodos numéricos** 
 - **9. Análisis e interpretación de resultados** 
 - **10. Conclusiones, limitaciones y trabajo futuro**
-- **Referencias**
 
 ## 3. Descripción del modelo físico
 
@@ -493,32 +492,4 @@ A pesar de los buenos resultados obtenidos, el modelo presenta algunas limitacio
 
 Con el objetivo de abordar estas limitaciones, hay ciertas cosas que se pueden tomar en consideración para futuras mejores. En primer lugar se debería resolver el perfil de vanadio dentro de la memebrana e incluir su cruce hacia el ánodo, esto permitiría tener el efecto real en vez de un máximo. Otra mejora que se podría hacer es incluir los coeficientes de actividad en la solución, para no trabajar con el catolito como una solución ideal. También, se deberían usar parámetros medidos de la membranam como la carga fija por volumen de pori y las difusividades del vanadio en el Nafion, esto mejoraría los resultados. Además, se pdrían validar los resultados con mediciones de experimentos reales. Por último, también recomendaría en un futuro simular un ciclo completo de esta bateria, es decir la carga y la descarga, para ver el efecto del vanadio en el tiempo, y a distintas corrientes.
 
-
-## Referencias
-
-Asociación Chilena de Energías Renovables y Almacenamiento. (2026, 7 de enero). *ACERA presenta balance 2025 del sistema eléctrico: de los récords renovables al desafío de la ejecución*. https://www.acera.cl/acera-presenta-balance-2025-del-sistema-electrico-de-los-records-renovables-al-desafio-de-la-ejecucion/
-
-Barros, J., Huerta, F., y Pino-Muñoz, C. A. (2026a). *Dynamic water transport and the impact of membrane structural changes in H₂-X flow batteries* [Manuscrito enviado para publicación]. Departamento de Ingeniería Química y Bioprocesos, Pontificia Universidad Católica de Chile.
-
-Barros, J., Huerta, F., y Pino-Muñoz, C. A. (2026b). *rfbmodel1D* [Software]. Código que acompaña a Barros et al. (2026a), entregado en el curso IIQ3843, Pontificia Universidad Católica de Chile.
-
-Elgammal, R. A., Tang, Z., Sun, C.-N., Lawton, J., y Zawodzinski, T. A., Jr. (2017). Species uptake and mass transport in membranes for vanadium redox flow batteries. *Electrochimica Acta, 237*, 1–11. https://doi.org/10.1016/j.electacta.2017.03.131
-
-Lei, Y., Zhang, B. W., Bai, B. F., y Zhao, T. S. (2015). A transient electrochemical model incorporating the Donnan effect for all-vanadium redox flow batteries. *Journal of Power Sources, 299*, 202–211. https://doi.org/10.1016/j.jpowsour.2015.08.100
-
-Neira, C. (2026, 3 de septiembre). Chile enfrenta récord de vertimientos renovables y busca aprovechar mejor la energía solar. *El Desconcierto*. https://eldesconcierto.cl/hoja-ruta/chile-enfrenta-record-vertimientos-renovables-y-busca-aprovechar-mejor-la-energia-solar-n5461952
-
-Nichols, C. (2024, 25 de abril). *IDTechEx discusses future market penetration of the redox flow battery*. IDTechEx. https://www.idtechex.com/es/research-article/idtechex-discusses-future-market-penetration-of-the-redox-flow-battery/30954
-
-Pino-Muñoz, C. A., Hewa Dewage, H., Yufit, V., y Brandon, N. P. (2017). A unit cell model of a regenerative hydrogen-vanadium fuel cell. *Journal of The Electrochemical Society, 164*(14), F1717–F1732. https://doi.org/10.1149/2.1431714jes
-
-Rifo, M. (2026, 2 de marzo). Renovables alcanzan 71% de la generación del SEN en enero de 2026 y marcan peak de 93,6%. *Reporte Minero*. https://www.reporteminero.cl/noticia/noticias/2026/03/generacion-renovable-sen-enero-2026-71-por-ciento-generadoras
-
-Suárez, W. (2025). *Reducir los vertimientos en Chile: una clave para aprovechar al máximo las energías renovables*. Ember. https://ember-energy.org/app/uploads/2025/09/ES-Reporte-Reducir-los-vertimientos-en-Chile-una-clave-para-aprovechar-al-maximo-las-energias-renovables-6.pdf
-
-Tang, Z., Svoboda, R., Lawton, J. S., Aaron, D. S., Papandrew, A. B., y Zawodzinski, T. A. (2013). Composition and conductivity of membranes equilibrated with solutions of sulfuric acid and vanadyl sulfate. *Journal of The Electrochemical Society, 160*(9), F1040–F1047. https://doi.org/10.1149/2.083309jes
-
-Weber, A. Z., y Newman, J. (2004). Transport in polymer-electrolyte membranes: II. Mathematical model. *Journal of The Electrochemical Society, 151*(2), A311–A325. https://doi.org/10.1149/1.1639157
-
-Ye, M., Pino-Muñoz, C. A., Cannon, C. G., Sun, Y., Kucernak, A. R., Klusener, P. A. A., y Brandon, N. P. (2025). Understanding H₂-X redox flow battery performance through modeling and design of experiments. *Journal of Energy Storage, 132*, Artículo 117765. https://doi.org/10.1016/j.est.2025.117765
 
