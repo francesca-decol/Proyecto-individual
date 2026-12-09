@@ -446,7 +446,7 @@ Los errores de malla se midieron respecto a una nueva malla de (200, 120) y los 
 
 ## 9. Análisis e interpretación de resultados
 
-Se comparan el caso base (rfbmodel1D sin modificar) y el caso nuevo (conductividad de la membrana corregida con el equilibrio Donnan, carga fija por volumen de poro), en descarga galvanostática a 500 A/m² y 32 °C durante 300 s, a SoC 0,2, 0,5 y 0,9.
+Para analizar las modificaciones alcodigo se compara el caso base (rfbmodel1D sin modificar) y el caso nuevo (conductividad de la membrana corregida con el equilibrio Donnan, carga fija por volumen de poro), en descarga galvanostática a 500 A/m² y 32 °C durante 300 s, en SoC 0,2, 0,5 y 0,9.
 
 ![Figura principal](rfbmodel1D-master/resultados/P01_fig_principal.png)
 
@@ -456,62 +456,22 @@ Se comparan el caso base (rfbmodel1D sin modificar) y el caso nuevo (conductivid
 | 0,5 | 4,617 → 3,896 (−15,6 %) | 13,56 → 16,07 (+18,5 %) | 1,0967 → 1,0940 (−2,76 mV) | 1,38 (0,25 %) |
 | 0,9 | 4,578 → 4,078 (−10,9 %) | 13,68 → 15,35 (+12,3 %) | 1,1494 → 1,1475 (−1,85 mV) | 0,92 (0,16 %) |
 
-ΔP = |i|·(V_base − V_nuevo) es la potencia que se pierde por unidad de área por el efecto del vanadio. Datos: `resultados/P01_comparacion_base_vs_nuevo.csv`, generados con `tutoriales/P01_comparacion.py`.
+ΔP = |i|·(V_base − V_nuevo) es la potencia que se pierde por unidad de área por el efecto del vanadio. Los datos se extraen de `resultados/P01_comparacion_base_vs_nuevo.csv`, generados con `tutoriales/P01_comparacion.py`.
 
-- **Qué cambia.** Al incluir el vanadio absorbido, la conductividad de la membrana baja entre 10,9 y 18,0 %, y la caída de potencial en la membrana sube entre 12,3 y 22,0 %. El efecto es mayor a SoC bajo.
+- **Qué cambió:** En el caso modificado, que ahora incluye el vanadio absorbido, la conductividad de la membrana bajó entre 10,9 y 18,0%, y la caída de potencial en la membrana subió entre 12,3 y 22,0 %. El efecto es mayor a bajo SoC.
 
-- **Por qué baja la conductividad.** El vanadio no baja la conductividad porque conduzca mal, sino porque desplaza protones de la membrana. Los protones aportan entre 98,8 y 99,6 % de la conductividad calculada con el Donnan, y el vanadio menos de 0,2 %. A SoC 0,2, la concentración de H⁺ dentro de la membrana baja de 8367 a 6805 mol/m³ (−19 %), porque parte de los sitios de carga fija pasa a estar ocupada por vanadio, que se mueve mucho más lento (`resultados/P01_rev_aportes_kappa.csv`).
+- **Por qué bajó la conductividad:** El vanadio no baja la conductividad porque ser mal conductor, sino porque desplaza a los protones de la membrana que son los principales conductores. Los protones aportan entre 98,8 y 99,6 % de la conductividad calculada con el Donnan, y el vanadio menos de 0,2 %. A SoC 0,2, la concentración de H⁺ dentro de la membrana baja de 8367 a 6805 mol/m³ (−19 %), porque parte de los sitios de carga fija pasan ahora a estar ocupados por vanadio, que se mueve mucho más lento (`resultados/P01_rev_aportes_kappa.csv`).
 
-- **Por qué el efecto es mayor a SoC bajo.** A SoC bajo domina el VO²⁺ (z = 2) y a SoC alto el VO₂⁺ (z = 1). Como el reparto Donnan depende de la carga del ion, el VO²⁺ entra en mayor cantidad a la membrana y cada uno ocupa dos sitios de carga fija, así que desplaza más protones.
+- **Por qué el efecto es mayor a bajo SoC:** A SoC bajo domina el VO²⁺ (z = 2) y a SoC alto el VO₂⁺ (z = 1). Como el reparto para Donnan depende de la carga del ion, el VO²⁺ entra en mayor cantidad a la membrana y cada uno ocupa dos sitios de carga fija, así que desplaza más protones. En otras palabras, se favorece a mayor z.
 
-- **Por qué la caída en la membrana sube más de lo que baja la conductividad.** Como la corriente es fija, la caída óhmica es inversamente proporcional a la conductividad (ΔΦ_m = |i|·L_m/κ_m). Por eso ΔΦ_m aumenta en un factor 1/f: a SoC 0,2, 13,47/0,8197 = 16,43 mV. Una caída de 18 % en κ_m se traduce en un aumento de 22 % en ΔΦ_m.
+- **Por qué la caída en la membrana sube:** La caída óhmica es inversamente proporcional a la conductividad (ΔΦ_m = |i|·L_m/κ_m). Por eso ΔΦ_m aumenta en un factor 1/f. A SoC 0,2, 13,47/0,8197 = 16,43 mV. Una caída de 18 % en κ_m se traduce en un aumento de 22 % en ΔΦ_m.
 
-- **Efecto en el voltaje.** El voltaje de la celda baja entre 1,85 y 3,26 mV. El aumento de ΔΦ_m explica cerca del 90 % de esa pérdida (2,96 de 3,26 mV a SoC 0,2), así que casi todo el efecto sobre la celda viene de la membrana.
+- **Efecto en voltaje:** El voltaje de la celda baja entre 1,85 y 3,26 mV. El aumento de ΔΦ_m explica cerca del 90 % de esa pérdida (2,96 de 3,26 mV a SoC 0,2), así que casi todo el efecto sobre la celda viene de la membrana.
 
-- **Métrica de rendimiento.** La potencia perdida es como máximo 1,63 W/m², un 0,31 % de la potencia de la celda. Es pequeña aunque la resistencia de la membrana suba hasta 22 %, porque en esta celda la membrana representa solo ~1,3 % del voltaje (13,5 mV de ~1,06 V). El efecto sería más importante en condiciones donde la membrana pesa más en el voltaje, por ejemplo a mayor corriente.
+- **Rendimiento:** La potencia perdida es máximo 1,63 W/m², un 0,31 % de la potencia de la celda. Este valor es pequeño aunque la resistencia de la membrana suba a 22 %, porque en esta celda la membrana representa solo ~1,3 % del voltaje (13,5 mV de ~1,06 V).
 
-- **Sensibilidad a la base de volumen.** Si la carga fija se cuenta por volumen de membrana hidratada en vez de volumen de poro, la caída de conductividad es cerca de cinco veces menor (−3,5 % a SoC 0,2; en gris en la figura). Es el supuesto que más influye en el resultado (sección 3.3).
-<!--
-Criterio 9: comparación CUANTITATIVA caso base vs. caso nuevo (tablas o figuras con diferencias
-relativas), interpretada con los fenómenos físicos y con la métrica de rendimiento.
-Caso base = rfbmodel1D original sin modificar (clase Cell). Caso nuevo = CeldaDonnan, c_f por
-volumen de poro. La base hidratada se muestra como sensibilidad.
-Script: tutoriales/P01_comparacion.py; datos: resultados/P01_comparacion_base_vs_nuevo.csv.
--->
+- **Sensibilidad a la base de volumen:** Si la carga fija se cuenta por volumen de membrana hidratada en vez de volumen de poro, la caída de conductividad es cerca de cinco veces menor (−3,5 % a SoC 0,2: en gris en el gráfico). Es el supuesto que más influye en el resultado (sección 3.3).
 
-![Figura principal](rfbmodel1D-master/resultados/P01_fig_principal.png)
-
-Descarga galvanostática a 500 A/m², 32 °C, 300 s. Δ = nuevo − base; ΔP = |i|·(V_base − V_nuevo)
-es la potencia perdida extra por unidad de área.
-
-| SoC | Caso | f | κ_m [S/m] (Δ%) | ΔΦ_m [mV] (Δ%) | V [V] | ΔV [mV] (Δ%) | ΔP [W/m²] (% de P_base) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 0,2 | **Base** | 1 | 4,646 | 13,47 | 1,0574 | — | — (P = 528,7) |
-| 0,2 | **Nuevo (poro)** | 0,8197 | 3,809 (−18,0 %) | 16,43 (+22,0 %) | 1,0542 | −3,26 (−0,31 %) | **1,63 (0,31 %)** |
-| 0,2 | Sensibilidad (hidratada) | 0,9646 | 4,482 (−3,5 %) | 13,96 (+3,7 %) | 1,0569 | −0,55 (−0,05 %) | 0,27 (0,05 %) |
-| 0,5 | **Base** | 1 | 4,617 | 13,56 | 1,0967 | — | — (P = 548,4) |
-| 0,5 | **Nuevo (poro)** | 0,8438 | 3,896 (−15,6 %) | 16,07 (+18,5 %) | 1,0940 | −2,76 (−0,25 %) | **1,38 (0,25 %)** |
-| 0,5 | Sensibilidad (hidratada) | 0,9691 | 4,474 (−3,1 %) | 13,99 (+3,2 %) | 1,0963 | −0,48 (−0,04 %) | 0,24 (0,04 %) |
-| 0,9 | **Base** | 1 | 4,578 | 13,68 | 1,1494 | — | — (P = 574,7) |
-| 0,9 | **Nuevo (poro)** | 0,8907 | 4,078 (−10,9 %) | 15,35 (+12,3 %) | 1,1475 | −1,85 (−0,16 %) | **0,92 (0,16 %)** |
-| 0,9 | Sensibilidad (hidratada) | 0,9774 | 4,475 (−2,3 %) | 13,99 (+2,3 %) | 1,1490 | −0,35 (−0,03 %) | 0,17 (0,03 %) |
-
-<!--
-Interpretación: hechos que salen del código, para redactar con palabras propias.
-- El vanadio baja κ porque DESPLAZA protones de la membrana, no porque conduzca: el H+ aporta
-  98,8–99,6 % de κ_D y el vanadio < 0,2 %. A SoC 0,2 el H+ en la membrana baja de 8367 a
-  6805 mol/m³ (−19 %). Ver resultados/P01_rev_aportes_kappa.csv.
-- El efecto es mayor a SoC bajo porque domina el VO2+ (z = 2): el reparto Donnan es exp(−z·u),
-  así que se concentra más en la membrana y desplaza más protones que el VO2+ dioxo (z = 1).
-  Ver la Fig. 1 (resultados/P01_fig1_cm_vs_soc.png) y la Fig. 2 (resultados/P01_fig2_kappa_f.png).
-- ΔΦ_m sube exactamente como 1/f porque la corriente es fija (ΔΦ_m = i·L/κ_m): 13,47/0,8197 = 16,43 mV.
-  Por eso la fracción de la caída óhmica atribuible al vanadio es igual a 1 − f.
-- La pérdida de voltaje (3,26 mV) es algo mayor que el aumento de ΔΦ_m (2,96 mV) porque κ_m también
-  entra en el sobrepotencial protónico del ánodo.
-- Métrica de rendimiento: ΔP ≤ 1,63 W/m² (≤ 0,31 %). Es pequeña porque la membrana es solo ~1,3 %
-  del voltaje de celda en este modelo (13,5 mV de ~1,06 V), aunque su resistencia sube 12–22 %.
-- Con c_f por volumen hidratado el efecto sería ~5 veces menor (sensibilidad en gris en la figura).
--->
 
 ## 10. Conclusiones, limitaciones y trabajo futuro
 
