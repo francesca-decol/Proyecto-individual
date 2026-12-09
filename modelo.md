@@ -348,7 +348,6 @@ A continuación se encuentran todos los parámetros y sus nomenclaturas usadas e
 
 En esta sección se detallarán todos los métodos numéricos utilizados, tanto en el código original, como lo que se implementó en la modificación.
 
-### 6.1 Código original y cómo resuelve las ecuaciones
 
 ### 6.1 Código original y cómo resuelve las ecuaciones
 
@@ -373,22 +372,6 @@ El modelo base es el código rfbmodel1D (Barros, Huerta y Pino-Muñoz, 2026), qu
 - **Condición inicial.** Antes de integrar nada, el código resuelve las ecuaciones algebraicas y las derivadas iniciales para que las ecuaciones se cumplan en t = 0.
 - **Reparto de caudal.** Al inicio, el caudal que pasa por el fieltro (Q_ca) se obtiene por bisección, lo que iguala la caída de presión en el fieltro y el canal.
 - **Parche.** En `submesh.py` (commit 4d70ba3) se corrigió el operador de difusión: el factor 1/dx_face en la malla uniforme y las distancias entre centros en la no uniforme. Este cambio no es parte de la modificación del proyecto, solo se hizo porque sin él el código base entregado no convergía.
-
-### 6.2 Implementación numérica de la modificación
-
-- **Dónde está:** Todas las modificaciones al modelo se realizaron en `rfbmodel1D-master/src/donnan_membrana.py` (equilibrio Donnan y κ_D) y la
-  subclase `CeldaDonnan` en `rfbmodel1D-master/tutoriales/P01_inicio.py`. No se modificó nada
-  dentro de `rfbmodel1D/` que es donde esta todo el codigo original.
-- **Cómo se engancha:** el residuo del DAE llama a `update_kappa_io_m` en cada evaluación.
-  `CeldaDonnan` lo que hace es redefinir ese método y calcula κ_m(λ) con el método original y lo multiplica por f.
-- **Ecuación no lineal de Donnan:** g(Δφ_D) = Σ z_i c_i,s exp(−z_i F Δφ_D/RT) − c_f,poro = 0 se
-  resuelve con `scipy.optimize.brentq` en el intervalo [−0,3; +0,3] V, con xtol = rtol = 10⁻¹⁵.
-  g es  decreciente (dg/dΔφ_D = −F/(RT)·Σ z_i² c_i,m < 0), así que la raíz es única.
-  Se resuelve dos veces por evaluación del residuo: con y sin vanadio.
-- **Precisión de Donnan:** residuo de electroneutralidad relativo ≤ 9×10⁻¹⁴; error frente a la
-  solución analítica del caso 1:1 (c_H,m = c_f/2 + √(c_f²/4 + c_s²)) de 9×10⁻¹⁵.
-- **Acople implícito.** Como f se recalcula dentro de cada evaluación del residuo, queda acoplado al resto del sistema. El integrador BDF ve la nueva conductividad corregida por f en cada nueva iteración, sin un paso de tiempo aparte.
-- **Composición de la cara.** `CeldaDonnan` también redefine `update_kappa_io_cathode` para guardar la composición del último nodo del cátodo, que es la que entra a Donnan (c_i,s).
 
 ### 6.2 Implementación numérica de la modificación
 
