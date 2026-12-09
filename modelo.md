@@ -1,68 +1,66 @@
-# Modelo: uptake de vanadio en la membrana de una HVRFB y su efecto en la conductividad iónica
-
-<!--
-Documento técnico del proyecto. Los títulos llevan el número del criterio de la rúbrica:
-3 (modelo físico), 4 (esquema), 5 (modelo matemático), 6 (métodos numéricos),
-9 (análisis de resultados) y 10 (conclusiones). Los criterios 1, 2 y 8 están en README.md.
-Los comentarios como este no se ven en GitHub: son una guía para escribir y se pueden borrar al terminar.
-Mantener la MISMA nomenclatura en el esquema, en las ecuaciones y en la tabla de la sección 5.3.
--->
-
-**Contenido:** [3. Modelo físico](#3-descripción-del-modelo-físico) ·
-[4. Esquema físico](#4-esquema-físico) ·
-[5. Modelo matemático](#5-descripción-del-modelo-matemático) ·
-[6. Métodos numéricos](#6-métodos-numéricos) ·
-[9. Resultados](#9-análisis-e-interpretación-de-resultados) ·
-[10. Conclusiones](#10-conclusiones-limitaciones-y-trabajo-futuro) ·
-[Referencias](#referencias) · [Volver al README](README.md)
+# Modelo: 
+En este documento se detalla el modelo físico y numerico del sistema. Se toma como punto de partida el rfbmodel 1D (Barros et al., 2026), donde hay un modelo 1D/0D de una batería de flujo hírbrida hidrógeno-vanadio y se resuelve el transporte de especies en el cátodo, la hidratación y la conducción de la membrana haciendo distintos balances. En el código base la conductivvidad es un parámetro que depende solo del contenido de agua, el código se modifico agregando el equilibrio de Donnan en la interfaz membrana/cátodo para corregir la conductividad según los sitios de carga fijos que ocupa el vanadio.
 
 ## 3. Descripción del modelo físico
 
 ### 3.1 Sistema
 
-<!--
-Describir la celda HVRFB y el dominio 1D que resuelve rfbmodel1D:
-tanque de catolito → cátodo poroso (fieltro) → membrana tipo Nafion → ánodo (capa catalítica + GDL, H2).
-Condiciones de operación usadas: descarga galvanostática a 500 A/m², 32 °C, SoC 0,2 / 0,5 / 0,9,
-300 s. Electrolito: c_V = 1000 mol/m³, c_H = 4963 mol/m³, c_HSO4 = 2978 mol/m³ (tanque).
-Membrana: espesor 127 µm, c_f = 1390 mol/m³.
--->
+El sistema consiste en una celda unitaria HVRFB durante su proceso de descarga, modelada en 1-D a través de todo su espesor, más un tanque 0-D. La celda tiene cuatro componenetes conectados en serie: el tanque, el cátodo poroso, la membrana y el ánodo. Durante la descarga, los protones y los electrones se generan en el ánodo y se consumen en el cátodo. El cátodo es un electrodo poroso de fieltro de carbono, los electrones se conducen por sus fibras y ofrecen la superficie donde ocurre la reacción, mientras el electrolito fluye por sus poros, y los electrones viajan por un circuito externo.
+
+En el ánodo, el hidrógeno se oxida mediante la siguiente reacción: H₂ → 2H⁺ + 2e⁻. El ánodo está formado por una capa catalítica de Pt y una capa de difusión de gas, cada una es un volumen 0-D. Ambas capas intercambian H₂ y agua (como vapor y como líquido) con el canal de gas. Sus incógnitas son las concentraciones de vapor de agua y de H₂, la saturación de líquido (la fracción del poro ocupada por agua líquida) y el sobrepotencial de la reacción.
+
+Los protones generados en el ánodo cruzan la membrana de Nafion 115, de 127 µm de espesor, hacia el cátodo. Al cruzar, llevan también moléculas de agua, lo que se conoce como arrastre electroosmótico, mientras que el agua también se difunde según su gradiente de concentración. Por eso las incógnitas de la membrana son el contenido de agua λ(x) y el potencial iónico Φ_m(x). La conductividad de la membrana depende de λ, por lo que el contenido de agua determina cuánto potencial se pierde al conducir los protones.
+
+En el cátodo, los protones que llegan desde la membrana y los electrones que llegan por el circuito externo generan la reducción de vanadio que da lugar a la siguiente reación: VO₂⁺ + 2H⁺ + e⁻ → VO²⁺ + H₂O. Sus incógnitas son las concentraciones c_V4 (VO²⁺), c_V5 (VO₂⁺), c_H (H⁺) y c_HSO4 (HSO₄⁻), el potencial de la fase sólida (fieltro de carbono) Φ_el y el potencial del electrolito Φ_io. Para la nomenclatura del vanadio se usan los estados de oxidación: V4 corresponde a V(IV) y V5 a V(V).
+
+El cátodo se alimenta con un tanque 0-D que contiene el catolito de vanadio (V(IV)/V(V)) en H₂SO₄, con 1000 mol/m³ de vanadio total, c_H ≈ 4963 mol/m³ y c_HSO4 ≈ 2978 mol/m³. Su volumen es constante y el electrolito recircula hacia el cátodo.
+
+Toda la operación ocurre en modo galvanostático a 500 A/m² y 32 °C (305,15 K) durante 300 s, y se simula para SoC 0,2, 0,5 y 0,9. La modificación al código se realiza solo en la interfaz cátodo/membrana y actúa sobre la conductividad de la membrana. Es el punto donde el catolito, con su vanadio, entra en contacto con el Nafion.
 
 ### 3.2 Fenómenos considerados
 
-<!--
-Del modelo original (citar rfbmodel1D):
-- Transporte de especies en el cátodo (difusión, migración, convección) y reacción VO2+/VO2+ (Butler–Volmer).
-- Conducción iónica y electrónica; conductividad del electrolito por Nernst–Einstein.
-- Transporte de agua en la membrana (λ): difusión y arrastre electroosmótico; κ de la membrana κ(λ).
-- Ánodo de hidrógeno: transporte de agua/H2 y reacción.
-- Balance del tanque.
-De la modificación (este proyecto):
-- Absorción de vanadio en la membrana por equilibrio Donnan en la cara cátodo/membrana.
-- Desplazamiento de protones por el vanadio absorbido → caída de κ de la membrana.
--->
+Este modelo considera una amplia cantidad de fenómenos, para su estudio primero se listaraán los fenómenos presentes en el código base original (Barros et al., 2026), y luego los que se adicionaron con las modificaciones realizadas en este proyecto
+
+**Fenómenos del modelo base**
+- **Transporte de especies en el cátodo.** Las especies presees en el cátodo (VO²⁺, VO₂⁺, H⁺ y HSO₄⁻) se mueen por diusión, migración en el camo eléctrico y por convección del electrolito (ecuación de Nernst-Planck). La difusividad se corrige por la porosidad con la relación de Bruggeman.
+- **Recirculación entre el tanque y el cátodo.** El electrolito fluye en el mismo plano del electrodo y renueva la composición del cátodo con la del tanque 0D. Esto en el código se representa como una convección en el plano.
+- **Disociación del ácido.** El HSO₄⁻ se disocia en H⁺ y SO₄²⁻, lo que nos da la cantidad de protones disponibles en el cátodo.
+- **Reacción en el cátodo.** La reacción de reducción de VO₂⁺ a VO²⁺ se describe con la ecuación de Butler-Volmer, que toma las concentraciones de la superficie del electrodo (Pino-Muñoz et al., 2017).
+- **Conducción de carga en el cátodo.** Los electrones se conducen por el Nafion y los iones por el electrolito, ambos siguen la ley de Ohm. La conductividad del electrolito se calcula con la concentración y movilidad de cada ión, seún la relación de Nernst-Einstein.
+- **Transporte de agua en la membrana.** El agua se difunde según su gradiente de concentración, su difusividad depende de λ, y es arrastrada por los protonoes hacia e cátodo por el arrastre electroosmótico (Weber y Newman, 2004)
+- **Sorción y desorción de agua en las caras de la membrana.** La membrana intercambia agua con el electrolito líquido en el lado del cátodo, y con ek vapor y el líquido en el ánodo. Tienen distintas velocidades de entrada y salida.
+- **Conducción de protones en la membrana.** La caída de potencial en la membrana se rige por la ley de Ohm, y su conductividad  depende solo del contenido de agua, κ(λ). Esto supone que los únicos cationes dentro de la membrana son protones.
+- **Procesos en el ánodo.** La oxidación de H₂ en la capa catalítica de Pt se describe por la ecución de Butler-Volmer linealizado (Ye et al., 2025). El H₂ y el vapor de agua difunden entre el canal y la capa catalítica, el agua líquida fluye por diferencia de presión y el agua se puede condensar o evaporar.
+- **Distribución del caudal.** Al inicio de la simulación, el caudal total se reparte entre el canal y el fieltro del cátodo igualando sus caídas de presión. Se usa la ecuación de Kozeny-Carman en el fieltro para calcular cuanto caudal pasa por el fieltro.
+
+**Fenómenos agregados con la modificación**
+
+- **Reparto Donnan de iones en la interfaz membrana/cátodo.** Los grupos sulfonato del Nafion tienen cargas negativas fijas. Cuando la membrana entra en contacto con el catolito, hay una diferencia de potencial en la interfaz (potencial Donnan, Δφ_D) que atrae cationes hacia la membrana y repele aniones. La fuerza de esta atracción depende de la carga de cada ion, por lo que el VO²⁺ (z = 2) se atrae con más fuerza que el H⁺ y el VO₂⁺ (z = 1).
+- **Desplazamiento de protones por vanadio.** Dentro de la membrana, la carga positiva total tiene que igualar la carga fija de los sulfonatos, para lograr la electroneutralidad. Cada sitio que ocupa el vanadio es un sitio menos que pueden ocupar los protones, y como el vanadio se mueve mucho más lento que el H⁺, la conductividad de la membrana disminuye. Este efecto se incorpora con el factor f, que corrige la conductividad κ(λ) del modelo original.
 
 ### 3.3 Supuestos
+Los supuestos también se clasificaron según los que vienen del modelo base (Barros et al., 2026) y los que se incorporan con la modificación.
 
-<!--
-La rúbrica pide supuestos JUSTIFICADOS y al menos 2 referencias en este archivo.
-Los números de la columna "Efecto" salen de docs/revision_resultados.md.
--->
+**Supuestos del modelo original**
 
-| Supuesto | Justificación | Efecto en el resultado (1 − f, SoC 0,2 / 0,5 / 0,9) |
-| --- | --- | --- |
-| Carga fija contada por volumen de líquido de poro: c_f,poro = c_f/ε = 5902 mol/m³, con ε = 0,2355 obtenido de c_f, V_m y V_w del modelo | El equilibrio Donnan relaciona la solución con el líquido de los poros | Con c_f por volumen hidratado (1390 mol/m³) el efecto sería ~5 veces menor |
-| Actividades iguales a concentraciones (Donnan ideal) | <!-- justificar --> | Corrección de Güntelberg: +6 / +5 / +5 % |
-| D_SO₄²⁻ en la membrana = D_HSO₄⁻ (no hay dato en `MembraneParams`) | <!-- justificar --> | ±2 % (D_SO₄ entre 0 y 2·D_HSO₄) |
-| D_i,m independientes de λ; se usa el cociente f y no κ_D absoluto | κ_D absoluto (85–103 S/m) es mayor que la κ(λ) del modelo (≈ 4,6 S/m) porque D_i,m no incluye el efecto de λ | — |
-| Factor f uniforme en toda la membrana, con la composición de la cara del cátodo | El modelo trata la membrana como pared sin flujo de vanadio: en estado estacionario el V absorbido es uniforme | Cota superior: con un perfil lineal de V, 1 − f bajaría ~40 % |
-| Estado cuasiestacionario a 300 s | ΔΦ_m cambia < 0,05 % en la 2.ª mitad de la corrida | — |
+- **Operación isotérmica (T = 305,15 K).** Es razonable porque la simulación dura 300s a una corriente moderada de 500 A/m², y el modelo original fue calibrado a una temperatura fija (Barros et al., 2026).
+- **Modelo 1-D a través del espesor.** Solo se resuelven gradientes que son perpendiculares a la membrana. Las variaciones que ocurren a lo largo del canal se representan únicamente con el término de recirculación entre el tanque y el cátodo.
+- **Ánodo dimensionado en 0-D.** La capa catalítica y la capa de difusión de gas se representan cada una como un único volumen, porque son mucho más delgadas que el cátodo y la membrana.
+- **Velocidad del electrolito fija.** La división del caudal entre el canal y el fieltro se calcula una sola vez al inicio y se mantiene constante durante la simulación.
+- **Sin saltos de potencial en la interfaz membrana/cátodo.** El código original no incluye un potencial de interfaz entre el electrolito del cátodo y la membrana.
+- **La conductividad de la membrana depende solo de su contenido de agua, κ(λ)** (Weber y Newman, 2004). Esto corresponde a suponer que los únicos cationes dentro de la membrana son protones. Este es el supuesto principal que se corrige con la modificación.
 
-<!--
-Limitación a declarar (no es supuesto del Donnan, es una observación del código original):
-update_vanadium usa coeficientes de reparto ≈ 0,1 para el vanadio, y un Donnan ideal siempre
-da coeficientes > 1 para cationes (1,88 para VO2+ en base poro).
--->
+**Supuestos de la modificación**
+
+- **La carga fija se cuenta por volumen de poro (c_f,poro = c_f/ε = 5902 mol/m³).** El equilibrio Donnan relaciona la solución externa con el líquido interno que llena los poros de la membrana, no con el volumen total que es el polímero más agua. Es el supuesto que más afecta el resultado ya que con la carga fija por volumen de membrana hidratada, la caída de conductividad era de −3,5 % en vez de −18 % (SoC 0,2), es decir unas cinco veces menor.
+- **Donnan ideal (actividades iguales a concentraciones).** A concentraciones cercanas a 5 M los coeficientes de actividad no son 1, pero en el equilibrio Donnan aparece el cociente entre los coeficientes dentro y fuera de la membrana, que se cancela en parte. Al corregir las actividades con la ecuación de Güntelberg, la caída de conductividad cambia entre +5 y +6 %.
+- **Difusividades dentro de la membrana constantes.** Se usan los valores del código original (Barros et al., 2026) sin dependencia de λ. Por eso la conductividad Donnan absoluta (85 a 103 S/m) no se compara con la del modelo (≈ 4,6 S/m), y solo se usa el cociente f, donde un efecto de λ que afecte por igual a todos los iones se cancela. Ya que ahora se busca ver el efecto de f.
+- **D_SO₄ igual a D_HSO₄.** El modelo no tiene un valor de difusividad del SO₄²⁻ en Nafion. El SO₄²⁻ es un co-ión que aporta solo entre 1 y 2 % de la conductividad.
+- **Factor f uniforme en toda la membrana.** Se usa la composición de la cara del cátodo, donde hay más vanadio, para toda la membrana. Esto entrega el límite superior del efecto. Si la concentración de vanadio disminuyera linealmente hacia el ánodo, la caída de conductividad sería cerca de un 40 % menor.
+- **Composición de la interfaz igual a la del último nodo del cátodo.** Se supone que el electrolito en contacto con la membrana tiene la misma composición que el último volumen del cátodo, calculada en la misma iteración del modelo.
+- **El potencial Donnan no se suma al voltaje de la celda.** Δφ_D se usa solo para calcular como se reparten los iones. En el equilibrio, este potencial queda incluido en el potencial de circuito abierto, y lo que cambia la modificación es la caída óhmica en la membrana.
+- **Sin cruce de vanadio.** El vanadio que entra a la membrana solo modifica su conductividad; no se transporta hacia el ánodo ni se quita del catolito.
+- **Estado cuasiestacionario a 300 s.** Al final de la simulación, la caída de potencial en la membrana varía menos de 0,05 %, por lo que el resultado no depende del tiempo de simulación elegido.
 
 ## 4. Esquema físico
 
@@ -86,13 +84,85 @@ La rúbrica pide declarar si se usó IA para el esquema y para qué.
 
 ### 5.1 Ecuaciones del modelo original (rfbmodel1D)
 
-<!--
-Criterio 5: TODAS las ecuaciones de conservación y constitutivas relevantes del modelo original:
-conservación de especies en el cátodo, conservación de carga (iónica y electrónica), cinética
-Butler–Volmer, balance del tanque, transporte de agua en la membrana (λ), Ohm en la membrana con
-κ(λ), ánodo. Fuente: código en rfbmodel1D-master/rfbmodel1D/ (residuo en
-cells/DAE/dae_residual_full_cell.py) y sus referencias.
--->
+Las ecuaciones del modelo original se encuentran en `dae_residual_full_cell.p` y se detallan los métodos que llaman:
+
+**Tanque (0-D) i ∈ {V4, V5, H, HSO4}** Conserva los moles de cada especie i ∈ {V4, V5, H, HSO4} en el tanque. La concentración cambia por el intercambio con el cátodo a través de su cara (flujo N_i,T) y por la recirculación en el plano; el volumen del tanque es constante.
+
+$$V_T\frac{dc_{i,T}}{dt} = -A_{tp}N_{i,T} - A_{ip}\,u_{ip}\,(c_{i,T}-c_{i})$$
+
+**Cátodo: Conservación de especies** Conserva los moles de cada especie en el electrolito que llenan los poros del fieltro del cátodo. La acumulación es igual a lo que entra por transporte más lo que se genera por reacción, por disociación del ácido y por recirculación desde el tanque.
+
+$$\varepsilon_c\frac{\partial c_i}{\partial t} + \frac{\partial N_i}{\partial x} = R_i + \frac{u_{ip}}{H}(c_{i,T}-c_i)$$
+
+El flujo de cada especie suma la difusión, migración y convección (por Nernst-Planck), con la difusividad corregida por la porosidad (Bruggeman) y la movilidad dada por Nernst-Einstein:
+
+$$N_i = -D_i^{eff}\frac{\partial c_i}{\partial x} - z_i u_i F c_i\frac{\partial \Phi_{io}}{\partial x} + v\,c_i, \qquad D_i^{eff}=D_i\,\varepsilon_c^{1.5}, \qquad u_i=\frac{D_i}{RT}$$
+
+Los términos de generación vienen de la estequiometría de la reacción (j_n es negativo en descarga) y de la disociación del HSO₄⁻:
+
+$$R_{V4}=-\frac{j_n}{F},\quad R_{V5}=+\frac{j_n}{F},\quad R_{H}=\frac{2j_n}{F}+b_{dis},\quad R_{HSO4}=-b_{dis}$$
+$$b_{dis} = -k_d\left(\frac{c_H-c_{HSO4}}{c_H+c_{HSO4}}-\beta\right)$$
+
+**Cátodo: Conservación de carga** Conserva la carga en la fase sólida (fieltro) y en el electrolito. La corriente que sale de una fase entra a la otra. Ambas conducciones se rigen por la ley de Ohm.
+
+$$\frac{\partial}{\partial x}\left(\sigma^{eff}\frac{\partial \Phi_{el}}{\partial x}\right) = j_n, \qquad \frac{\partial}{\partial x}\left(\kappa_{c}\frac{\partial \Phi_{io}}{\partial x}\right) = -j_n$$
+
+La conductividad electrónica se corrige por la fracción sólida y la iónica se calcula con Nernst-Einstein a partir de la composición local. El SO₄²⁻ se obtiene por electroneutralidad:
+
+$$\sigma^{eff}=\sigma(1-\varepsilon_c)^{1.5}, \qquad \kappa_c = F^2\,\varepsilon_c^{1.5}\sum_i z_i^2 u_i c_i, \qquad c_{SO4}=\tfrac{1}{2}(2c_{V4}+c_{V5}+c_H-c_{HSO4})$$
+
+**Cátodo: Cinética** Relación entre la corriente de la reacción y el sobrepotencial según Butler-Volmer con concentraciones en la superficie (Pino-Muñoz et al., 2017). E_OCP es el potencial de equilibrio de V(V)/V(IV), calculado con la ecuación de Nernst y un parámetro de ajuste por actividades.
+
+$$j_n = a\,i_0\left[\frac{c^s_{V4}}{c_{V4}}e^{(1-\alpha)f\eta}-\frac{c^s_{V5}}{c_{V5}}e^{-\alpha f\eta}\right],\quad i_0=Fk\,c_{V5}^{1-\alpha}c_{V4}^{\alpha}c_H^{2-2\alpha},\quad \eta=\Phi_{el}-\Phi_{io}-E_{OCP}$$
+
+**Membrana: Agua** Conserva el agua dentro de la membrana, expresada como contenido de agua λ. El flujo suma la difusión, con una difusividad que depende de λ, y el arrastre electroosmótico (Weber y Newman, 2004).
+
+$$\frac{\partial \lambda}{\partial t}+\frac{\partial N_\lambda}{\partial x}=0,\qquad N_\lambda=-D_\lambda(\lambda)\frac{\partial\lambda}{\partial x}+\xi(\lambda)\frac{i}{F c_f}$$
+$$\xi(\lambda)=2.5\,\frac{\lambda}{22}\exp\left[\frac{4000}{R}\left(\frac{1}{303.15}-\frac{1}{T}\right)\right]$$
+
+En los bordes, el intercambio de agua es proporcional a la diferencia entre λ y su valor de equilibrio con el electrolito líquido en el cátodo o vapor y líquido en el ánodo. Tienen velocidades distintas para la sorción y la desorción:
+
+$N_\lambda = k_{ca} f_v(\lambda_{eq,c}-\lambda)$ en el cátodo y $N_\lambda=(k_{vw}+k_{lw})(\lambda-\lambda_{eq,a})$ en el ánodo.
+
+**Membrana: Carga** Conserva la carga dentro de la membrana: toda la corriente pasa como corriente iónica y sigue la ley de Ohm. La conductividad depende solo del contenido de agua, mediante la fracción de volumen de agua f_v.
+
+$$\frac{\partial}{\partial x}\left(\kappa_m\frac{\partial \Phi_m}{\partial x}\right)=0,\qquad -\kappa_m\frac{\partial\Phi_m}{\partial x}=i$$
+$$\kappa_m(\lambda)=50\,(f_v-0.06)^{1.5}\exp\left[\frac{15000}{R}\left(\frac{1}{303.15}-\frac{1}{T}\right)\right],\qquad f_v=\frac{\lambda V_w}{\lambda V_w+V_m}$$
+
+**Acople membrana/cátodo** Conserva la carga en la interfaz, el flujo de protones que sale del cátodo es igual a la corriente que entra a la membrana. No se incluye un salto de potencial en la interfaz.
+
+$$N_{H}\big|_{interfaz}=\frac{i}{F},\qquad \Delta\phi_{interfaz}=0$$
+
+**Ánodo (0-D): Capa catalítica.** Conserva el vapor de agua, el H₂ y el agua líquida en la capa catalítica, y la carga mediante la reacción de H₂. En cada balance se iguala la acumulación con lo que se intercambia con la membrana (J_iw), con la capa de difusión de gas (J) y por condensación o evaporación (R_w).
+
+```math
+\varepsilon_a(1-s)\,L_a\,\frac{dc_{vw}}{dt} = J_{iw,v} - J_{vw} + R_w
+```
+```math
+\varepsilon_a(1-s)\,L_a\,\frac{dc_{H_2}}{dt} = -J_{H_2} - \frac{j_a}{2F}
+```
+```math
+\frac{\varepsilon_a\,L_a\,\rho_w}{M_w}\,\frac{ds}{dt} = J_{iw,l} - J_{lw} - R_w
+```
+```math
+j_a + i = 0,
+\qquad
+j_a = i_{0,a}\,\frac{2F\,\eta_a}{RT}
+```
+La reacción de H₂ se describe con Butler-Volmer linealizado (Ye et al., 2025). El vapor y el H₂ se transportan por difusión, con la difusividad corregida por porosidad y saturación, y el agua líquida fluye por diferencia de presión.
+
+```math
+J_{lw} = -\frac{\rho_w}{M_w}\,\frac{K\,s_r^3}{\mu_w}\,\frac{\Delta p_l}{\Delta x},
+\qquad
+p_l = p_g - p_c(s)
+```
+
+La capa de difusión de gas tiene los mismos tres balances (vapor, H₂ y líquido), con flujos hacia la capa catalítica y hacia el canal y sin reacción.
+
+**Hidrodinámica (algebraica, solo al inicio)** Conserva el caudal total: se reparte entre el canal y el fieltro de modo que ambos tengan la misma caída de presión. La permeabilidad del fieltro se obtiene con Kozeny-Carman, y la velocidad resultante u_ip queda fija durante toda la simulación.
+
+$$\frac{\mu H Q_{ca}}{K A}=\Delta P_{canal}(Q-Q_{ca}),\qquad K=\frac{\varepsilon_c d_f^2}{K_{KC}(1-\varepsilon_c)^2},\qquad u_{ip}=\frac{Q_{ca}}{w\,t}$$
+
 
 ### 5.2 Modificación: equilibrio Donnan y conductividad de la membrana
 
