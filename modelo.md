@@ -159,27 +159,28 @@ p_l = p_g - p_c(s)
 
 La capa de difusión de gas tiene los mismos tres balances (vapor, H₂ y líquido), con flujos hacia la capa catalítica y hacia el canal y sin reacción.
 
-**Hidrodinámica (algebraica, solo al inicio)** Conserva el caudal total: se reparte entre el canal y el fieltro de modo que ambos tengan la misma caída de presión. La permeabilidad del fieltro se obtiene con Kozeny-Carman, y la velocidad resultante u_ip queda fija durante toda la simulación.
+**Hidrodinámica (algebraica, solo al inicio)** Para conservar el caudal total se reparte entre el canal y el fieltro de modo que ambos tengan la misma caída de presión. La permeabilidad del fieltro se obtiene con Kozeny-Carman y la velocidad resultante u_ip queda fija durante toda la simulación.
 
 $$\frac{\mu H Q_{ca}}{K A}=\Delta P_{canal}(Q-Q_{ca}),\qquad K=\frac{\varepsilon_c d_f^2}{K_{KC}(1-\varepsilon_c)^2},\qquad u_{ip}=\frac{Q_{ca}}{w\,t}$$
 
 
 ### 5.2 Modificación: equilibrio Donnan y conductividad de la membrana
 
-Composición de la solución en la cara cátodo/membrana (último nodo del cátodo), con SO₄²⁻ por
-electroneutralidad, igual que en el modelo original:
+Las modificaciones realizadas agregas cuatro pasos que se realizan cada vez que el modeloevalua la conductividad. Primero, se lee la composición del electrolitoen la interfaz memebrana/cátodo, luego se reparten los iones entre el electrolito y la membrana usando el equilibrio DOnnan, luego se calcula cuanto conducen esos iones dentro de la memebrana y por último se usa ese resultado para corregir la conductividad del modelo base.
+
+**1. Composición de la solución en la cara cátodo/membrana.** Las concentraciones c_i,s se toman del último nodo del cátodo el que está en contacto con la membrana, en la misma iteración del modelo. De esta forma, la composición que entra a Donnan cambia con el SoC y con el avance de la descarga. El SO₄²⁻ se calcula por electroneutralidad, igual que en el código original:
 
 ```math
 c_{\mathrm{SO_4^{2-}},s} = \frac{2\,c_{\mathrm{VO^{2+}},s} + c_{\mathrm{VO_2^{+}},s} + c_{\mathrm{H^+},s} - c_{\mathrm{HSO_4^-},s}}{2}
 ```
 
-Reparto Donnan de cada ion i ∈ {H⁺, VO²⁺, VO₂⁺, HSO₄⁻, SO₄²⁻}:
+**2. Reparto Donnan.** La carga fija negativa de los sulfonatos genera una diferencia de potencial Δφ_D entre la membrana y la solución. Cada ion i ∈ {H⁺, VO²⁺, VO₂⁺, HSO₄⁻, SO₄²⁻} entra a la membrana proporcionalmente a su carga. Como Δφ_D es negativo, los cationes se concentran dentro de la membrana y los aniones quedan parcialmente fuera. El VO²⁺ (z = 2) es el que más atrae:
 
 ```math
 c_{i,m} = c_{i,s}\,\exp\!\left(-\frac{z_i F\,\Delta\varphi_D}{RT}\right)
 ```
 
-Electroneutralidad dentro de la membrana (carga fija negativa, por volumen de poro):
+Δφ_D es la incógnita de este paso, y se obtiene fijando que la carga de los iones dentro de la membrana compense exactamente la carga fija (electroneutralidad). La carga fija se cuenta por volumen de poro. La fracción de poro ε se obtiene del propio c_f del modelo original:
 
 ```math
 \sum_i z_i\,c_{i,m} - c_{f,\mathrm{poro}} = 0,
@@ -191,53 +192,153 @@ c_{f,\mathrm{poro}} = \frac{c_f}{\varepsilon},
 \lambda_f = \frac{1/c_f - V_m}{V_w}
 ```
 
-Conductividad por Nernst–Einstein:
+**3. Conductividad de los iones dentro de la membrana.** Con las concentraciones c_i,m se calcula la conductividad iónica sumando el aporte de cada ion, según su carga, su difusividad dentro de la membrana y su concentración (relación de Nernst-Einstein). Como el H⁺ difunde unas 700 veces más rápido que el VO²⁺, cada protón que el vanadio desplaza reduce mucho la conductividad total de la batería:
 
 ```math
 \kappa_D = \frac{F^2}{RT}\sum_i z_i^2\,D_{i,m}\,c_{i,m}
 ```
 
-Factor de corrección y acople con el modelo original:
+**4. Factor de corrección y acople con el modelo original.** El valor absoluto de κ_D no se usa porque las difusividades son constantes y no dependen de λ. Primero, se calcula el cociente f entre la conductividad con la composición real y la conductividad con la misma solución pero sin vanadio (c_V4 = c_V5 = 0, con el SO₄²⁻ recalculado por electroneutralidad). Así, f mide solo el efecto del vanadio. Ese factor multiplica la conductividad κ_m(λ) del modelo original en cada nodo:
 
 ```math
 f = \frac{\kappa_D(\text{con vanadio})}{\kappa_D(\text{sin vanadio})},
 \qquad
 \kappa_m = f \cdot \kappa_m(\lambda)
 ```
-
-<!--
-Explicar cada ecuación en palabras: qué representa, por qué "sin vanadio" recalcula el SO4 2-,
-y por qué se usa el cociente f y no κ_D absoluto. Δφ_D se resuelve con brentq (eso va en la sección 6).
--->
+Como f se recalcula en cada evaluación, queda acoplado al resto del modelo: si la composición del cátodo cambia, cambia f, cambia κ_m y cambia la caída de potencial en la membrana.
 
 ### 5.3 Nomenclatura y parámetros
 
+A continuación se encuentran todos los parámetros y sus nomenclaturas usadas en el codigo base (Barros et al., 2026)y el codigo implementado con sus valores correspondientes. Las variables marcadas como "variable" son incógnitas o resultados del modelo.
+
+**Constantes y condiciones de operación**
+
 | Símbolo | Descripción | Valor | Unidad | Fuente |
 | --- | --- | --- | --- | --- |
-| c_i,s | Concentración del ion i en la solución | — | mol/m³ | estado del modelo |
-| c_i,m | Concentración del ion i en el líquido de poro de la membrana | — | mol/m³ | Donnan |
-| z_i | Carga del ion (H⁺, VO²⁺, VO₂⁺, HSO₄⁻, SO₄²⁻) | +1, +2, +1, −1, −2 | — | — |
-| Δφ_D | Potencial Donnan (membrana − solución) | −8,3 a −10,7 | mV | resultado |
+| F | Constante de Faraday | 96485,33 | C/mol | `CellParams` |
+| R | Constante de los gases | 8,314 | J/(mol·K) | `CellParams` |
+| T | Temperatura | 305,15 | K | condición de operación (32 °C) |
+| i | Densidad de corriente (descarga) | −500 | A/m² | condición de operación |
+| Q | Caudal total de catolito | 7,5×10⁻⁷ | m³/s | condición de operación (45 mL/min) |
+| V_T | Volumen del tanque | 5×10⁻⁴ | m³ | `construir_celda` (0,5 L) |
+| x | Coordenada a través del espesor | variable | m | |
+| t | Tiempo | 0 a 300 | s | |
+
+**Tanque y cátodo**
+
+| Símbolo | Descripción | Valor | Unidad | Fuente |
+| --- | --- | --- | --- | --- |
+| c_V4, c_V5 | Concentración de VO²⁺ (V(IV)) y de VO₂⁺ (V(V)) | variable | mol/m³ | incógnita |
+| c_H, c_HSO4 | Concentración de H⁺ y de HSO₄⁻ | variable | mol/m³ | incógnita |
+| c_SO4 | Concentración de SO₄²⁻ (por electroneutralidad) | calculado | mol/m³ | |
+| c_i,T | Concentración de la especie i en el tanque | variable | mol/m³ | incógnita |
+| ⟨c_i⟩ | Concentración de i promediada en el cátodo | calculado | mol/m³ | |
+| c_i^s | Concentración de i en la superficie de las fibras | calculado | mol/m³ | |
+| z_i | Carga de la especie i (V4, V5, H, HSO4, SO4) | +2, +1, +1, −1, −2 | adim. | |
+| N_i | Flujo molar de la especie i en el cátodo | variable | mol/(m²·s) | |
+| N_i,T | Flujo de la especie i entre el tanque y el cátodo | variable | mol/(m²·s) | |
+| R_i | Generación de i por reacción y disociación | variable | mol/(m³·s) | |
+| D_i | Difusividad de i en el electrolito libre (V4, V5, H, HSO4, SO4) | 3,9×10⁻¹⁰; 3,9×10⁻¹⁰; 9,3×10⁻⁹; 1,3×10⁻⁹; 1,1×10⁻⁹ | m²/s | `CellParams` |
+| D_i^eff | Difusividad efectiva en el fieltro | D_i·ε_c^1,5 | m²/s | Bruggeman |
+| u_i | Movilidad de i (Nernst-Einstein) | D_i/RT | mol·m²/(J·s) | |
+| ε_c | Porosidad del fieltro | 0,94 | adim. | `CathodeParams` |
+| L_c | Espesor del cátodo | 4,6 | mm | `CathodeParams` |
+| H | Altura del cátodo | 0,05 | m | `CathodeParams` |
+| w | Ancho del cátodo | 0,05 | m | `CathodeParams` |
+| A_tp | Área de la cara tanque/cátodo (H·w) | 2,5×10⁻³ | m² | calculado |
+| A_ip | Sección para el flujo en el plano (w·L_c) | 2,3×10⁻⁴ | m² | calculado |
+| v | Velocidad a través del espesor | 0 | m/s | `CathodeParams` |
+| u_ip | Velocidad superficial en el plano | calculado | m/s | Kozeny-Carman |
+| b_dis | Velocidad de disociación del HSO₄⁻ | variable | mol/(m³·s) | |
+| k_d | Constante de disociación | 1×10⁴ | mol/(m³·s) | `CellParams` |
+| β | Fracción de disociación de equilibrio | 0,25 | adim. | `CellParams` |
+| Φ_el | Potencial de la fase sólida (fieltro) | variable | V | incógnita |
+| Φ_io | Potencial del electrolito | variable | V | incógnita |
+| σ | Conductividad electrónica del fieltro | 4400 | S/m | `CathodeParams` |
+| σ^eff | Conductividad electrónica efectiva | σ(1−ε_c)^1,5 | S/m | Bruggeman |
+| κ_c | Conductividad iónica del electrolito en el fieltro | calculado | S/m | Nernst-Einstein |
+| j_n | Corriente de reacción por volumen (negativa en descarga) | variable | A/m³ | |
+| a | Área específica del fieltro | 3×10⁴ | m²/m³ | `CathodeParams` |
+| k | Constante cinética del cátodo | 4,48×10⁻¹⁰ | m/s | `CathodeParams` |
+| α | Coeficiente de transferencia | 0,5 | adim. | `CellParams` |
+| i_0 | Densidad de corriente de intercambio | calculado | A/m² | |
+| η | Sobrepotencial del cátodo | variable | V | |
+| E_OCP | Potencial de equilibrio V(V)/V(IV) (Nernst) | calculado | V | Pino-Muñoz et al. (2017) |
+
+**Membrana**
+
+| Símbolo | Descripción | Valor | Unidad | Fuente |
+| --- | --- | --- | --- | --- |
+| L_m | Espesor de la membrana (Nafion 115) | 127 | µm | `MembraneParams` |
+| λ | Contenido de agua (moléculas de agua por grupo sulfónico) | variable | adim. | incógnita |
+| Φ_m | Potencial iónico en la membrana | variable | V | incógnita |
+| N_λ | Flujo de agua expresado en λ | variable | m/s | |
+| D_λ(λ) | Difusividad del agua en la membrana | función de λ | m²/s | modelo de Hwang (`MembraneParams`) |
+| ξ(λ) | Coeficiente de arrastre electroosmótico | función de λ | adim. | Weber y Newman (2004) |
+| f_v | Fracción de volumen de agua | calculado | adim. | |
+| λ_eq,c, λ_eq,a | λ de equilibrio con el cátodo y con el ánodo | calculado | adim. | |
+| k_ca | Coeficiente de intercambio de agua líquida, cara del cátodo | 1×10⁻³ | m/s | `MembraneParams` |
+| k_vw | Coeficiente de sorción / desorción de vapor, cara del ánodo | 1,90×10⁻⁵ / 9,87×10⁻⁵ | m/s | `MembraneParams` |
+| k_lw | Coeficiente de sorción / desorción de líquido, cara del ánodo | 5×10⁻⁵ / 5×10⁻⁴ | m/s | `MembraneParams` |
 | c_f | Carga fija por volumen de membrana hidratada | 1390 | mol/m³ | `MembraneParams` |
 | V_m | Volumen molar de membrana seca (EW/ρ = 1,1/2000) | 5,5×10⁻⁴ | m³/mol | `MembraneParams` |
 | V_w | Volumen molar del agua | 1,809×10⁻⁵ | m³/mol | `MembraneParams` |
-| λ_f | Aguas por sitio que implica c_f | 9,37 | — | calculado |
-| ε | Fracción de volumen de agua en la membrana | 0,2355 | — | calculado |
+| κ_m(λ) | Conductividad de la membrana del modelo original | ≈ 4,6 | S/m | Weber y Newman (2004) |
+| κ_m | Conductividad de la membrana corregida (f·κ_m(λ)) | ≈ 3,8 a 4,1 | S/m | resultado |
+| ΔΦ_m | Caída óhmica en la membrana | 13,5 a 16,4 | mV | resultado |
+| ΔΦ_interfaz | Salto de potencial en la interfaz cátodo/membrana (original) | 0 | V | supuesto del código original |
+
+**Modificación: Equilibrio Donnan**
+
+| Símbolo | Descripción | Valor | Unidad | Fuente |
+| --- | --- | --- | --- | --- |
+| c_i,s | Concentración de i en la solución, último nodo del cátodo | variable | mol/m³ | estado del modelo |
+| c_i,m | Concentración de i en el líquido de poro de la membrana | calculado | mol/m³ | Donnan |
+| Δφ_D | Potencial Donnan (membrana − solución) | −8,3 a −10,7 | mV | resultado |
+| λ_f | Aguas por sitio que implica c_f | 9,37 | adim. | calculado |
+| ε | Fracción de volumen de agua (poro) en la membrana | 0,2355 | adim. | calculado |
 | c_f,poro | Carga fija por volumen de poro | 5902 | mol/m³ | calculado |
 | D_H⁺,m | Difusividad de H⁺ en la membrana | 3,35×10⁻⁹ | m²/s | `MembraneParams` |
 | D_VO²⁺,m | Difusividad de VO²⁺ en la membrana | 5×10⁻¹² | m²/s | `MembraneParams` |
 | D_VO₂⁺,m | Difusividad de VO₂⁺ en la membrana | 1,17×10⁻¹² | m²/s | `MembraneParams` |
 | D_HSO₄⁻,m | Difusividad de HSO₄⁻ en la membrana | 4×10⁻¹¹ | m²/s | `MembraneParams` |
-| D_SO₄²⁻,m | Difusividad de SO₄²⁻ en la membrana | 4×10⁻¹¹ | m²/s | supuesto (= D_HSO₄⁻) |
-| κ_D | Conductividad Donnan (Nernst–Einstein) | 85–103 | S/m | calculado |
-| κ_m(λ) | Conductividad de la membrana del modelo original | ≈ 4,6 | S/m | rfbmodel1D |
-| f | Factor de corrección por vanadio | 0,82–0,89 | — | resultado |
-| ΔΦ_m | Caída óhmica en la membrana | 13,5–16,4 | mV | resultado |
-| F | Constante de Faraday | 96485,33 | C/mol | `cellparams` |
-| R | Constante de los gases | 8,314 | J/(mol·K) | `cellparams` |
-| T | Temperatura | 305,15 | K | 32 °C |
-| i | Densidad de corriente (descarga) | −500 | A/m² | condición de operación |
-| L_m | Espesor de la membrana | 127 | µm | `MembraneParams` |
+| D_SO₄²⁻,m | Difusividad de SO₄²⁻ en la membrana | 4×10⁻¹¹ | m²/s | supuesto (= D_HSO₄⁻,m) |
+| κ_D | Conductividad Donnan (Nernst-Einstein) | 85 a 103 | S/m | calculado |
+| f | Factor de corrección por vanadio | 0,82 a 0,89 | adim. | resultado |
+
+**Ánodo**
+
+| Símbolo | Descripción | Valor | Unidad | Fuente |
+| --- | --- | --- | --- | --- |
+| c_vw, c_H₂ | Concentración de vapor de agua y de H₂ | variable | mol/m³ | incógnita |
+| s | Saturación de agua líquida (fracción del poro con líquido) | variable | adim. | incógnita |
+| s_r | Saturación reducida (descuenta el agua inmóvil, s_im = 0,12) | calculado | adim. | `AnodeParams` |
+| η_a | Sobrepotencial del ánodo | variable | V | incógnita |
+| j_a | Corriente de la reacción de H₂ | variable | A/m² | |
+| i_0,a | Densidad de corriente de intercambio del ánodo (32 °C) | 12615 | A/m² | `AnodeParams` |
+| L_a | Espesor de la capa catalítica | 19 | µm | `AnodeParams` |
+| ε_a | Porosidad de la capa catalítica | 0,4 | adim. | `AnodeParams` |
+| L_GDL, ε_GDL | Espesor y porosidad de la capa de difusión de gas | 171 µm; 0,6 | µm; adim. | `AGDLParams` |
+| J_iw,v, J_iw,l | Intercambio de agua (vapor, líquido) entre la membrana y la capa catalítica | variable | mol/(m²·s) | |
+| J_vw, J_H₂ | Flujo difusivo de vapor y de H₂ hacia la capa de difusión de gas | variable | mol/(m²·s) | |
+| J_lw | Flujo de agua líquida (Darcy) | variable | mol/(m²·s) | |
+| R_w | Velocidad de condensación (+) o evaporación (−) | variable | mol/(m²·s) | |
+| K | Permeabilidad (capa catalítica; capa de difusión de gas) | 1×10⁻¹³; 1×10⁻¹² | m² | `AnodeParams`, `AGDLParams` |
+| p_l, p_g, p_c | Presión del líquido, del gas y capilar | variable | Pa | |
+| ρ_w | Densidad del agua líquida | 1000 | kg/m³ | `AnodeParams` |
+| M_w | Masa molar del agua | 0,018 | kg/mol | `AnodeParams` |
+| μ_w | Viscosidad del agua líquida | 1×10⁻³ | Pa·s | código |
+
+**Hidrodinámica del cátodo**
+
+| Símbolo | Descripción | Valor | Unidad | Fuente |
+| --- | --- | --- | --- | --- |
+| Q_ca | Caudal que pasa por el fieltro | calculado | m³/s | |
+| ΔP_canal | Caída de presión en el canal | calculado | Pa | correlación del código |
+| μ | Viscosidad del catolito | calculado | Pa·s | `initialize_cathode_viscosity` |
+| K | Permeabilidad del fieltro (Kozeny-Carman) | calculado | m² | |
+| K_KC | Constante de Kozeny-Carman | 49,5 | adim. | `CellParams` |
+| d_f | Diámetro de fibra | 17,6 | µm | `CellParams` |
 
 <!-- Agregar aquí los símbolos de las ecuaciones del modelo original (sección 5.1). -->
 
