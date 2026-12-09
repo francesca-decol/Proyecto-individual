@@ -15,7 +15,7 @@ Este documento contiene los siguientes incisos:
 
 ### 3.1 Sistema
 
-El sistema consiste en una celda unitaria HVRFB durante su proceso de descarga, modelada en 1-D a través de todo su espesor, más un tanque 0-D. La celda tiene cuatro componenetes conectados en serie: el tanque, el cátodo poroso, la membrana y el ánodo. Durante la descarga, los protones y los electrones se generan en el ánodo y se consumen en el cátodo. El cátodo es un electrodo poroso de fieltro de carbono, los electrones se conducen por sus fibras y ofrecen la superficie donde ocurre la reacción, mientras el electrolito fluye por sus poros, y los electrones viajan por un circuito externo.
+El sistema consiste en una celda unitaria HVRFB durante su proceso de descarga, modelada en 1-D a través de todo su espesor, más un tanque 0-D. La celda tiene cuatro componenetes conectados en serie: el tanque, el cátodo poroso, la membrana y el ánodo. Durante la descarga, los protones y los electrones se generan en el ánodo y se consumen en el cátodo. El cátodo es un electrodo poroso de fieltro de carbono, los electrones se conducen por sus fibras y en su superficie ocurre la reacción, mientras el electrolito fluye por sus poros, y los electrones viajan por un circuito externo.
 
 En el ánodo, el hidrógeno se oxida mediante la siguiente reacción: H₂ → 2H⁺ + 2e⁻. El ánodo está formado por una capa catalítica de Pt y una capa de difusión de gas, cada una es un volumen 0-D. Ambas capas intercambian H₂ y agua (como vapor y como líquido) con el canal de gas. Sus incógnitas son las concentraciones de vapor de agua y de H₂, la saturación de líquido (la fracción del poro ocupada por agua líquida) y el sobrepotencial de la reacción.
 
@@ -32,11 +32,11 @@ Toda la operación ocurre en modo galvanostático a 500 A/m² y 32 °C (305,15 K
 Este modelo considera una amplia cantidad de fenómenos, para su estudio primero se listaraán los fenómenos presentes en el código base original (Barros et al., 2026), y luego los que se adicionaron con las modificaciones realizadas en este proyecto
 
 **Fenómenos del modelo base**
-- **Transporte de especies en el cátodo.** Las especies presees en el cátodo (VO²⁺, VO₂⁺, H⁺ y HSO₄⁻) se mueen por diusión, migración en el camo eléctrico y por convección del electrolito (ecuación de Nernst-Planck). La difusividad se corrige por la porosidad con la relación de Bruggeman.
+- **Transporte de especies en el cátodo.** Las especies presentes en el cátodo (VO²⁺, VO₂⁺, H⁺ y HSO₄⁻) se mueven por diusión, migración en el camo eléctrico y por convección del electrolito (ecuación de Nernst-Planck). La difusividad se corrige por la porosidad con la relación de Bruggeman.
 - **Recirculación entre el tanque y el cátodo.** El electrolito fluye en el mismo plano del electrodo y renueva la composición del cátodo con la del tanque 0D. Esto en el código se representa como una convección en el plano.
 - **Disociación del ácido.** El HSO₄⁻ se disocia en H⁺ y SO₄²⁻, lo que nos da la cantidad de protones disponibles en el cátodo.
 - **Reacción en el cátodo.** La reacción de reducción de VO₂⁺ a VO²⁺ se describe con la ecuación de Butler-Volmer, que toma las concentraciones de la superficie del electrodo (Pino-Muñoz et al., 2017).
-- **Conducción de carga en el cátodo.** Los electrones se conducen por el Nafion y los iones por el electrolito, ambos siguen la ley de Ohm. La conductividad del electrolito se calcula con la concentración y movilidad de cada ión, seún la relación de Nernst-Einstein.
+- **Conducción de carga en el cátodo.** Los electrones se conducen por el Nafion y los iones por el electrolito, ambos siguen la ley de Ohm. La conductividad del electrolito se calcula con la concentración y movilidad de cada ión, según la relación de Nernst-Einstein.
 - **Transporte de agua en la membrana.** El agua se difunde según su gradiente de concentración, su difusividad depende de λ, y es arrastrada por los protonoes hacia e cátodo por el arrastre electroosmótico (Weber y Newman, 2004)
 - **Sorción y desorción de agua en las caras de la membrana.** La membrana intercambia agua con el electrolito líquido en el lado del cátodo, y con ek vapor y el líquido en el ánodo. Tienen distintas velocidades de entrada y salida.
 - **Conducción de protones en la membrana.** La caída de potencial en la membrana se rige por la ley de Ohm, y su conductividad  depende solo del contenido de agua, κ(λ). Esto supone que los únicos cationes dentro de la membrana son protones.
@@ -45,7 +45,7 @@ Este modelo considera una amplia cantidad de fenómenos, para su estudio primero
 
 **Fenómenos agregados con la modificación**
 
-- **Reparto Donnan de iones en la interfaz membrana/cátodo.** Los grupos sulfonato del Nafion tienen cargas negativas fijas. Cuando la membrana entra en contacto con el catolito, hay una diferencia de potencial en la interfaz (potencial Donnan, Δφ_D) que atrae cationes hacia la membrana y repele aniones. La fuerza de esta atracción depende de la carga de cada ion, por lo que el VO²⁺ (z = 2) se atrae con más fuerza que el H⁺ y el VO₂⁺ (z = 1).
+- **Reparto Donnan de iones en la interfaz membrana/cátodo.** Los grupos sulfonato del Nafion tienen cargas negativas fijas. Cuando la membrana entra en contacto con el catolito, hay una diferencia de potencial en la interfaz (potencial Donnan: Δφ_D) que atrae cationes hacia la membrana y repele aniones. La fuerza de esta atracción depende de la carga de cada ion, por lo que el VO²⁺ (z = 2) se atrae con más fuerza que el H⁺ y el VO₂⁺ (z = 1), se favorece un mayor z.
 - **Desplazamiento de protones por vanadio.** Dentro de la membrana, la carga positiva total tiene que igualar la carga fija de los sulfonatos, para lograr la electroneutralidad. Cada sitio que ocupa el vanadio es un sitio menos que pueden ocupar los protones, y como el vanadio se mueve mucho más lento que el H⁺, la conductividad de la membrana disminuye. Este efecto se incorpora con el factor f, que corrige la conductividad κ(λ) del modelo original.
 
 ### 3.3 Supuestos
@@ -63,10 +63,10 @@ Los supuestos también se clasificaron según los que vienen del modelo base (Ba
 **Supuestos de la modificación**
 
 - **La carga fija se cuenta por volumen de poro (c_f,poro = c_f/ε = 5902 mol/m³).** El equilibrio Donnan relaciona la solución externa con el líquido interno que llena los poros de la membrana, no con el volumen total que es el polímero más agua. Es el supuesto que más afecta el resultado ya que con la carga fija por volumen de membrana hidratada, la caída de conductividad era de −3,5 % en vez de −18 % (SoC 0,2), es decir unas cinco veces menor.
-- **Donnan ideal (actividades iguales a concentraciones).** A concentraciones cercanas a 5 M los coeficientes de actividad no son 1, pero en el equilibrio Donnan aparece el cociente entre los coeficientes dentro y fuera de la membrana, que se cancela en parte. Al corregir las actividades con la ecuación de Güntelberg, la caída de conductividad cambia entre +5 y +6 %.
+- **Donnan ideal (actividades iguales a concentraciones).** A concentraciones cercanas a 5 M los coeficientes de actividad no son 1, pero en el equilibrio Donnan aparece el cociente entre los coeficientes dentro y fuera de la membrana, que se cancela.
 - **Difusividades dentro de la membrana constantes.** Se usan los valores del código original (Barros et al., 2026) sin dependencia de λ. Por eso la conductividad Donnan absoluta (85 a 103 S/m) no se compara con la del modelo (≈ 4,6 S/m), y solo se usa el cociente f, donde un efecto de λ que afecte por igual a todos los iones se cancela. Ya que ahora se busca ver el efecto de f.
-- **D_SO₄ igual a D_HSO₄.** El modelo no tiene un valor de difusividad del SO₄²⁻ en Nafion. El SO₄²⁻ es un co-ión que aporta solo entre 1 y 2 % de la conductividad.
-- **Factor f uniforme en toda la membrana.** Se usa la composición de la cara del cátodo, donde hay más vanadio, para toda la membrana. Esto entrega el límite superior del efecto. Si la concentración de vanadio disminuyera linealmente hacia el ánodo, la caída de conductividad sería cerca de un 40 % menor.
+- **D_SO₄ igual a D_HSO₄.** El modelo no tiene un valor de difusividad del SO₄²⁻ en Nafion. El SO₄²⁻ aporta solo entre 1 y 2 % de la conductividad.
+- **Factor f uniforme en toda la membrana.** Se usa la composición de la cara del cátodo, donde hay más vanadio, para toda la membrana. Esto entrega el límite superior del efecto. Si la concentración de vanadio disminuyera linealmente hacia el ánodo, la caída de conductividad sería menor.
 - **Composición de la interfaz igual a la del último nodo del cátodo.** Se supone que el electrolito en contacto con la membrana tiene la misma composición que el último volumen del cátodo, calculada en la misma iteración del modelo.
 - **El potencial Donnan no se suma al voltaje de la celda.** Δφ_D se usa solo para calcular como se reparten los iones. En el equilibrio, este potencial queda incluido en el potencial de circuito abierto, y lo que cambia la modificación es la caída óhmica en la membrana.
 - **Sin cruce de vanadio.** El vanadio que entra a la membrana solo modifica su conductividad; no se transporta hacia el ánodo ni se quita del catolito.
@@ -84,7 +84,7 @@ El siguiente esquema modela la totalidad del sistema de la celda HVRFB. Toda la 
 
 Los flujos de masa, que son de color verde son el flujo de electrolito que recircula entre el tanque y el cátodo (u_ip) e intercambia especies (N_i,T); en el cátodo, los flujos de difusión, migración y convección (N_i) que mueven a las especies; en la membrana, el agua se mueve por arrastre electroosmótico hacia el cátodo (ξ(λ)) y por difusión (D_λ(λ)) y se intercambia con el ánodo (J_iw,v, J_iw,l); y en el ánodo, el H₂ y el vapor de agua se intercambian con el canal (J_H₂, J_vw).
 
-Los flujos de cargas, que se encuentran en rojo son: los protones H⁺ que se generan en el ánodo y cruzan la membrana hacia el cátodo como corriente i, y los electrones que llegan al cátodo por el circuito externo. 
+Los flujos de cargas, que se encuentran en rojo son los protones H⁺ que se generan en el ánodo y cruzan la membrana hacia el cátodo como corriente i, y los electrones que llegan al cátodo por el circuito externo. 
 
 Los flujos de momentum se indican con una línea punteada gris y corresponde al inicio de la simulación, donde el caudal total Q se reparte entre el canal y el fieltro según Kozeny-Carman, lo que fija u_ip. En el ánodo, el agua líquida fluye por diferencia de presión según la ley de Darcy (J_lw).
 
@@ -92,7 +92,7 @@ En términos de energía, el modelo es isotérmico (T = 305,15 K), y se resuelve
 
 Los rectángulos grises corresponden al modelo original y el rectángulo naranjo corresponde a la modificación, esta es la interfaz membrana/cátodo donde se resuelve el equilibrio Donnan con la composición del último nodo del cátodo (c_i,s). El factor f resulta de corregir la conductividad de la membrana, κ_m = f·κ_m(λ).
 
-La declaración de IA para la construcción de este esquema se encuentra en el archivo README.md
+La declaración de IA para el retoque de este esquema se encuentra en el archivo README.md
 
 ## 5. Descripción del modelo matemático
 
@@ -173,14 +173,14 @@ p_l = p_g - p_c(s)
 
 La capa de difusión de gas tiene los mismos tres balances (vapor, H₂ y líquido), con flujos hacia la capa catalítica y hacia el canal y sin reacción.
 
-**Hidrodinámica (algebraica, solo al inicio)** Para conservar el caudal total se reparte entre el canal y el fieltro de modo que ambos tengan la misma caída de presión. La permeabilidad del fieltro se obtiene con Kozeny-Carman y la velocidad resultante u_ip queda fija durante toda la simulación.
+**Hidrodinámica (solo al inicio)** Para conservar el caudal total se reparte entre el canal y el fieltro de modo que ambos tengan la misma caída de presión. La permeabilidad del fieltro se obtiene con Kozeny-Carman y la velocidad resultante u_ip queda fija durante toda la simulación.
 
 $$\frac{\mu H Q_{ca}}{K A}=\Delta P_{canal}(Q-Q_{ca}),\qquad K=\frac{\varepsilon_c d_f^2}{K_{KC}(1-\varepsilon_c)^2},\qquad u_{ip}=\frac{Q_{ca}}{w\,t}$$
 
 
 ### 5.2 Modificación: equilibrio Donnan y conductividad de la membrana
 
-Las modificaciones realizadas agregas cuatro pasos que se realizan cada vez que el modeloevalua la conductividad. Primero, se lee la composición del electrolitoen la interfaz memebrana/cátodo, luego se reparten los iones entre el electrolito y la membrana usando el equilibrio DOnnan, luego se calcula cuanto conducen esos iones dentro de la memebrana y por último se usa ese resultado para corregir la conductividad del modelo base.
+Las modificaciones realizadas agregas cuatro pasos que se realizan cada vez que el modelo evalua la conductividad. Primero, se lee la composición del electrolito en la interfaz memebrana/cátodo, luego se reparten los iones entre el electrolito y la membrana usando el equilibrio Donnan, luego se calcula cuanto conducen esos iones dentro de la membrana y por último se usa ese resultado para corregir la conductividad del modelo base.
 
 **1. Composición de la solución en la cara cátodo/membrana.** Las concentraciones c_i,s se toman del último nodo del cátodo el que está en contacto con la membrana, en la misma iteración del modelo. De esta forma, la composición que entra a Donnan cambia con el SoC y con el avance de la descarga. El SO₄²⁻ se calcula por electroneutralidad, igual que en el código original:
 
@@ -206,7 +206,7 @@ c_{f,\mathrm{poro}} = \frac{c_f}{\varepsilon},
 \lambda_f = \frac{1/c_f - V_m}{V_w}
 ```
 
-**3. Conductividad de los iones dentro de la membrana.** Con las concentraciones c_i,m se calcula la conductividad iónica sumando el aporte de cada ion, según su carga, su difusividad dentro de la membrana y su concentración (relación de Nernst-Einstein). Como el H⁺ difunde unas 700 veces más rápido que el VO²⁺, cada protón que el vanadio desplaza reduce mucho la conductividad total de la batería:
+**3. Conductividad de los iones dentro de la membrana.** Con las concentraciones c_i,m se calcula la conductividad iónica sumando el aporte de cada ion, según su carga, su difusividad dentro de la membrana y su concentración (relación de Nernst-Einstein). Como el H⁺ difunde más rápido que el VO²⁺, cada protón que el vanadio desplaza reduce mucho la conductividad total de la batería:
 
 ```math
 \kappa_D = \frac{F^2}{RT}\sum_i z_i^2\,D_{i,m}\,c_{i,m}
@@ -337,7 +337,7 @@ A continuación se encuentran todos los parámetros y sus nomenclaturas usadas e
 | J_vw, J_H₂ | Flujo difusivo de vapor y de H₂ hacia la capa de difusión de gas | variable | mol/(m²·s) | |
 | J_lw | Flujo de agua líquida (Darcy) | variable | mol/(m²·s) | |
 | R_w | Velocidad de condensación (+) o evaporación (−) | variable | mol/(m²·s) | |
-| K | Permeabilidad (capa catalítica; capa de difusión de gas) | 1×10⁻¹³; 1×10⁻¹² | m² | `AnodeParams`, `AGDLParams` |
+| K | Permeabilidad (capa catalítica, capa de difusión de gas) | 1×10⁻¹³; 1×10⁻¹² | m² | `AnodeParams`, `AGDLParams` |
 | p_l, p_g, p_c | Presión del líquido, del gas y capilar | variable | Pa | |
 | ρ_w | Densidad del agua líquida | 1000 | kg/m³ | `AnodeParams` |
 | M_w | Masa molar del agua | 0,018 | kg/mol | `AnodeParams` |
@@ -390,13 +390,13 @@ El modelo base es el código rfbmodel1D (Barros, Huerta y Pino-Muñoz, 2026), qu
 - **Cómo se conecta con el código original:** El código original calcula la conductividad de la membrana en el método  `update_kappa_io_m`, que se ejecuta cada vez que el integrador evalúa el sistema de ecuaciones. `CeldaDonnan` es una copia del modelo original que reemplaza solo ese método (y `update_kappa_io_cathode`, ver paso 1). Primero se calcula κ_m(λ) igual que el original y después lo multiplica por f. Todo lo demás se mantiene sin cambios.
 
 - **Qué hace el sistema en cada evaluación:**
-  1. Se lee la composición del electrolito en el último nodo del cátodo(c_i,s). `CeldaDonnan` y la guarda al redefinir `update_kappa_io_cathode`.
-  2. Se resuelve el equilibrio Donnan con esa composición para obtener Δφ_D y las concentraciones dentro de la membrana (c_i,m).
-  3. Se repite el paso 2 con la misma solución pero sin vanadio (c_V4 = c_V5 = 0, con el SO₄²⁻ recalculado por la electroneutralidad).
+  1. Lee la composición del electrolito en el último nodo del cátodo(c_i,s). `CeldaDonnan` y la guarda al redefinir `update_kappa_io_cathode`.
+  2. Resuelve el equilibrio Donnan con esa composición para obtener Δφ_D y las concentraciones dentro de la membrana (c_i,m).
+  3. Repite el paso 2 con la misma solución pero sin vanadio (c_V4 = c_V5 = 0, con el SO₄²⁻ recalculado por la electroneutralidad).
   4. Con cada resultado se calcula κ_D por Nernst-Einstein, que es una suma directa y no requiere un método numérico, y se obtiene f como el cociente entre ambos.
   5. Se multiplica κ_m(λ) por f en cada nodo de la membrana y el integrador sigue con ese valor.
 
-- **Ecuación no lineal de Donnan:** El paso que requiere un método numérico es encontrar Δφ_D. Al reemplazar el reparto de cada ion en la electroneutralidad, queda una ecuación con una incógnita:
+- **Ecuación no lineal de Donnan:** El paso que requiere un método numérico es encontrar Δφ_D. Al reemplazar la repartición de cada ion en la electroneutralidad, queda una ecuación con una incógnita:
 
   g(Δφ_D) = Σ z_i c_i,s exp(−z_i F Δφ_D/RT) − c_f,poro = 0
 
@@ -410,7 +410,7 @@ El modelo base es el código rfbmodel1D (Barros, Huerta y Pino-Muñoz, 2026), qu
   - **Electroneutralidad:** al reemplazar la solución en g, el error relativo es ≤ 9×10⁻¹⁴, es decir, la carga dentro de la membrana compensa la carga fija casi exactamente.
   - **Caso analítico:** para un electrolito simple con un solo catión y un solo anión de carga 1 (caso 1:1), la ecuación tiene solución exacta, c_H,m = c_f/2 + √(c_f²/4 + c_s²). El código reproduce ese valor con un error de 9×10⁻¹⁵.
 
-- **Acople implícito.** Como f se recalcula dentro de cada evaluación, queda acoplado al resto del sistema: si cambia la composición del cátodo, cambia f en la misma iteración. El integrador BDF trabaja siempre con la conductividad corregida, sin un paso de tiempo aparte.
+- **Acople:** Como f se recalcula dentro de cada evaluación, queda acoplado al resto del sistema, si cambia la composición del cátodo, cambia f en la misma iteración. El integrador BDF trabaja siempre con la conductividad corregida, sin un paso de tiempo aparte.
 
 ### 6.3 Estabilidad: problema encontrado y solución
 
@@ -418,7 +418,7 @@ El modelo base es el código rfbmodel1D (Barros, Huerta y Pino-Muñoz, 2026), qu
 
 - **Causa:** Para calcular f se usa la concentración de H⁺ en la cara membrana/cátodo (c_H*). Se identificó que el código estaba calculando cosas en un orden erróneo, en concreto calculaba la conductividad antes de actualizar el c_H*. Por eso, f se calculaba con el c_H* de la evaluación anterior, no con el de la actual (y en la primera evaluación, con c_H* = 0).
 
-- **Por qué esto afecta:** El método BDF evalúa el sistema muchas veces en cada paso de tiempo, probando distintos estados para encontrar la solución. Para que eso funcione, el mismo estado tiene que dar siempre el mismo resultado. Con el valor atrasado, el resultado dependía también de la evaluación anterior.
+- **Por qué esto afecta:** El método BDF evalúa el sistema muchas veces en cada paso de tiempo, probando distintos estados para encontrar la solución. Para que eso funcione, el mismo estado tiene que dar siempre el mismo resultado. Con un valor atrasado, el resultado dependía también de la evaluación anterior.
 
 - **Solución:** Se usan las concentraciones de H⁺ y HSO₄⁻ siempre del último nodo del cátodo, que son parte del estado actual. Es el mismo nodo de donde se toman c_V4 y c_V5, así que toda la composición que entra al Donnan corresponde al mismo punto en el mismo instante. La diferencia con c_H* era de solo 1 mol/m³ (4983 frente a 4984 mol/m³), por lo que el cambio no alteró la física.
 
@@ -460,7 +460,7 @@ Para analizar las modificaciones alcodigo se compara el caso base (rfbmodel1D si
 
 - **Qué cambió:** En el caso modificado, que ahora incluye el vanadio absorbido, la conductividad de la membrana bajó entre 10,9 y 18,0%, y la caída de potencial en la membrana subió entre 12,3 y 22,0 %. El efecto es mayor a bajo SoC.
 
-- **Por qué bajó la conductividad:** El vanadio no baja la conductividad porque ser mal conductor, sino porque desplaza a los protones de la membrana que son los principales conductores. Los protones aportan entre 98,8 y 99,6 % de la conductividad calculada con el Donnan, y el vanadio menos de 0,2 %. A SoC 0,2, la concentración de H⁺ dentro de la membrana baja de 8367 a 6805 mol/m³ (−19 %), porque parte de los sitios de carga fija pasan ahora a estar ocupados por vanadio, que se mueve mucho más lento (`resultados/P01_rev_aportes_kappa.csv`).
+- **Por qué bajó la conductividad:** El vanadio no baja la conductividad por ser mal conductor, sino porque desplaza a los protones de la membrana que son los principales conductores. Los protones aportan entre 98,8 y 99,6 % de la conductividad calculada con el Donnan, y el vanadio menos de 0,2 %. A SoC 0,2, la concentración de H⁺ dentro de la membrana baja de 8367 a 6805 mol/m³ (−19 %), porque parte de los sitios de carga fija pasan ahora a estar ocupados por vanadio, que se mueve mucho más lento (`resultados/P01_rev_aportes_kappa.csv`).
 
 - **Por qué el efecto es mayor a bajo SoC:** A SoC bajo domina el VO²⁺ (z = 2) y a SoC alto el VO₂⁺ (z = 1). Como el reparto para Donnan depende de la carga del ion, el VO²⁺ entra en mayor cantidad a la membrana y cada uno ocupa dos sitios de carga fija, así que desplaza más protones. En otras palabras, se favorece a mayor z.
 
@@ -491,10 +491,8 @@ A pesar de los buenos resultados obtenidos, el modelo presenta algunas limitacio
 
 ### 10.3 Trabajo futuro
 
-Con el objetivo de abordar estas limitaciones, hay ciertas cosas que se pueden tomar en consideración para futuras mejores. En primer lugar se debería resolver el perfil de vanadio dentro de la memebrana e incluir su cruce hacia el ánodo, esto permitiría tener el efecto real en vez de un máximo. Otra mejora que se podría hacer es incluir los coeficientes de actividad en la solución, para no trabajar con el catolito como una solución ideal. También, se deberían usar parámetros medidos de la membranam como la carga fija por volumen de pori y las difusividades del vanadio en el Nafion, esto mejoraría los resultados. Además, se pdrían validar los resultados con mediciones de experimentos reales. Por último, ta,bién recomendaría en un futuro simular un ciclo completo de esta bateria, es decir la carga y la descarga, para ver el efecto del vanadio en el tiempo, y a distintas corrientes.
+Con el objetivo de abordar estas limitaciones, hay ciertas cosas que se pueden tomar en consideración para futuras mejores. En primer lugar se debería resolver el perfil de vanadio dentro de la memebrana e incluir su cruce hacia el ánodo, esto permitiría tener el efecto real en vez de un máximo. Otra mejora que se podría hacer es incluir los coeficientes de actividad en la solución, para no trabajar con el catolito como una solución ideal. También, se deberían usar parámetros medidos de la membranam como la carga fija por volumen de pori y las difusividades del vanadio en el Nafion, esto mejoraría los resultados. Además, se pdrían validar los resultados con mediciones de experimentos reales. Por último, también recomendaría en un futuro simular un ciclo completo de esta bateria, es decir la carga y la descarga, para ver el efecto del vanadio en el tiempo, y a distintas corrientes.
 
 
 ## Referencias
 
-<!-- Al menos 2 referencias para el modelo físico (criterio 3) y la cita completa del código
-rfbmodel1D sin modificar (criterio 6). -->
