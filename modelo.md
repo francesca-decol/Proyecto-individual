@@ -67,20 +67,20 @@ Los supuestos también se clasificaron según los que vienen del modelo base (Ba
 ![Esquema físico del modelo: tanque, cátodo poroso, membrana Nafion con la interfaz Donnan y ánodo, con los flujos de masa, cargas, energía y momentum](docs/figuras/esquema_fisico.svg)
 
 *Esquema físico del modelo (archivo: `docs/figuras/esquema_fisico.svg`). En verde están los flujos de
-masa, en rojo, la carga  de electrones por el circuito externo y corriente iónica de H⁺, en gris los flujos de momentum y energía y en naranja, la modificación del proyecto, el equilibrio Donnan en la cara
+masa, en rojo, la carga de electrones por el circuito externo y corriente iónica de H⁺, en gris los flujos de momentum y energía y en naranja, la modificación del proyecto, el equilibrio Donnan en la cara
 membrana/cátodo y el factor f que multiplica κ_m(λ).*
 
-El siguiente esquema modela la totalida del sistema de la celda HVRFB. Toda la nomenclatura se encuentra detallada en la sección 5.3 del presente documento. De izquierda a derecha está el tanque (0-D), el cátodo poroso de fieltro de carbono (1-D), la interfaz de Donnan, la membrana Nafion 115 (1-D), el ánodo (0-D, capa catalítica y capa de difusión de gas) y el canal de gas. Adentro de cada bloque están indicadas sus variables incógnitas. 
+El siguiente esquema modela la totalidad del sistema de la celda HVRFB. Toda la nomenclatura se encuentra detallada en la sección 5.3 del presente documento. De izquierda a derecha está el tanque (0-D), el cátodo poroso de fieltro de carbono (1-D), la interfaz de Donnan, la membrana Nafion 115 (1-D), el ánodo (0-D, capa catalítica y capa de difusión de gas) y el canal de gas. Adentro de cada bloque están indicadas sus variables incógnitas. 
 
 Los flujos de masa, que son de color verde son el flujo de electrolito que recircula entre el tanque y el cátodo (u_ip) e intercambia especies (N_i,T); en el cátodo, los flujos de difusión, migración y convección (N_i) que mueven a las especies; en la membrana, el agua se mueve por arrastre electroosmótico hacia el cátodo (ξ(λ)) y por difusión (D_λ(λ)) y se intercambia con el ánodo (J_iw,v, J_iw,l); y en el ánodo, el H₂ y el vapor de agua se intercambian con el canal (J_H₂, J_vw).
 
-Los flujos de cargas, que se encuentran en rojo son: los protones H⁺ que se generan en el ánodo y cruzan lamemebrana acia el cátodo como corriente i, y los electrones que llegan al cátodo por el circuito externo. 
+Los flujos de cargas, que se encuentran en rojo son: los protones H⁺ que se generan en el ánodo y cruzan la membrana hacia el cátodo como corriente i, y los electrones que llegan al cátodo por el circuito externo. 
 
 Los flujos de momentum se indican con una línea punteada gris y corresponde al inicio de la simulación, donde el caudal total Q se reparte entre el canal y el fieltro según Kozeny-Carman, lo que fija u_ip. En el ánodo, el agua líquida fluye por diferencia de presión según la ley de Darcy (J_lw).
 
 En términos de energía, el modelo es isotérmico (T = 305,15 K), y se resuelve para los potenciales y las pérdidas: sobrepotencial del cátodo (η), la caída óhmica en la membrana (ΔΦ_m) y el sobrepotencial del ánodo (η_a).
 
-Los rectángulos grises corresponden al modelo original y el rectángulo naranjo corresponde a la modificación, esta es la interfaz membrana/cátodo donde se resuelve el equilibrio Donnan con la composición del último nodo del cátodo (c_i,s). El factor f resulta de corrigir la conductividad de la membrana, κ_m = f·κ_m(λ).
+Los rectángulos grises corresponden al modelo original y el rectángulo naranjo corresponde a la modificación, esta es la interfaz membrana/cátodo donde se resuelve el equilibrio Donnan con la composición del último nodo del cátodo (c_i,s). El factor f resulta de corregir la conductividad de la membrana, κ_m = f·κ_m(λ).
 
 La declaración de IA para la construcción de este esquema se encuentra en el archivo README.md
 
