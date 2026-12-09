@@ -51,20 +51,26 @@ El análisis completo se encuentra en [modelo.md, sección 9](modelo.md#9-análi
 
 ## 7. Estructura del código
 
-El código original del curso está en `rfbmodel1D-master/rfbmodel1D/` y **no se modificó** (salvo
-el parche del curso en `meshes/grid_creation/submesh.py`, commit `4d70ba3`). La modificación del
-proyecto está en:
+El código base original está en `rfbmodel1D-master/rfbmodel1D/` y este no se modificó (a excepción del parche en `meshes/grid_creation/submesh.py`, commit `4d70ba3`). Todas las modificaciones implementadas en el proyecto están en archivos nuevos, ordenados de la siguiente forma:
 
-| Archivo | Qué contiene |
-| --- | --- |
-| `rfbmodel1D-master/src/donnan_membrana.py` | Equilibrio Donnan, κ por Nernst–Einstein, factor f, base de volumen de c_f |
-| `rfbmodel1D-master/tutoriales/P01_inicio.py` | Subclase `CeldaDonnan` (acople con el modelo) y función `correr()` |
-| `rfbmodel1D-master/src/test_donnan_membrana.py` | Pruebas del Donnan |
-| `rfbmodel1D-master/tutoriales/test_acople_donnan.py` | Prueba del acople (residuo sin memoria) |
-| `rfbmodel1D-master/tutoriales/P01_comparacion.py` | Caso base vs. caso nuevo y figura principal |
-| `rfbmodel1D-master/tutoriales/P01_convergencia.py` | Estudio de malla y de tolerancia |
-| `rfbmodel1D-master/tutoriales/P01_figuras_donnan.py` | Fig. 1 y Fig. 2 (Donnan sin simular la celda) |
-| `rfbmodel1D-master/tutoriales/P01_revision_sensibilidad.py` | Sensibilidad de los supuestos |
+**Modificación:**
+- `rfbmodel1D-master/src/donnan_membrana.py`: Equilibrio Donnan, conductividad κ_D por Nernst-Einstein, factor f y base de volumen de la carga fija c_f.
+- `rfbmodel1D-master/tutoriales/P01_inicio.py`: Subclase `CeldaDonnan`, conecta Donnan con el modelo original, y función `correr()`, que ejecuta una simulación.
+
+**Pruebas:**
+- `rfbmodel1D-master/src/test_donnan_membrana.py`: Pruebas del equilibrio Donnan.
+- `rfbmodel1D-master/tutoriales/test_acople_donnan.py`: Prueba del acople, comprueba que el residuo no dependa de la iteración anterior.
+
+**Scripts que generan los resultados:**
+- `rfbmodel1D-master/tutoriales/P01_comparacion.py`: Comparación caso base vs caso nuevo y figura principal.
+- `rfbmodel1D-master/tutoriales/P01_convergencia.py`: Estudio de malla y tolerancia.
+- `rfbmodel1D-master/tutoriales/P01_figuras_donnan.py`: Fig. 1 y Fig. 2, calculadas solo con Donnan, sin simular la celda.
+- `rfbmodel1D-master/tutoriales/P01_revision_sensibilidad.py`: Sensibilidad de los supuestos.
+
+**Resultados y documentación:**
+- `rfbmodel1D-master/resultados/`: figuras y tablas (CSV) generadas por los scripts anteriores.
+- `modelo.md`: Descripción del modelo físico, ecuaciones, métodos numéricos, resultados y conclusiones.
+
 
 ## 8. Reproducibilidad y verificación
 
