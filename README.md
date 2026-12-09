@@ -221,4 +221,27 @@ Ye, M., Pino-Muñoz, C. A., Cannon, C. G., Sun, Y., Kucernak, A. R., Klusener, P
 
 ## Declaración de uso de IA
 
+**Nombre:** Francesca De Col Velarde  **Proyecto:** P01  **Fecha:** 9 de diciembre de 2026
 
+- [ ] No usé IA en este proyecto.
+- [x] Usé IA para escribir, depurar o modificar el código.
+- [x] Usé IA para documentar el código (comentarios, docstrings, instrucciones de ejecución).
+- [x] Usé IA para elaborar o mejorar figuras o el esquema físico.
+- [ ] Usé IA para mejorar la estructura o la redacción del texto (detalle abajo).
+- [x] Otro uso (detalle abajo).
+
+| Herramienta (nombre y versión) | Para qué se usó | Archivos o secciones afectadas | Cómo verifiqué el resultado |
+| --- | --- | --- | --- |
+| Claude Opus 5.5 (Anthropic), Claude Code, 1-11 al 08-12-2026 | Escribir y depurar el código de la modificación (equilibrio Donnan, subclase `CeldaDonnan`), las pruebas, los scripts de comparación, convergencia y sensibilidad, y las figuras de resultados. Detectar y corregir el error de acople de c_H*. | `src/`, `tutoriales/`, `resultados/` | Con las pruebas de `test_donnan_membrana.py` y `test_acople_donnan.py` y las verificaciones de la sección 8.4 (Faraday, corriente, caso base bit a bit, malla) y revisión de que las tendencias tuvieran sentido físico. Además, el prompt estuvo hecho de tal forma que se detuviera y me avisara si algo no convergía y me explicará en que etapa ocurrió un error, eso facilitó la detección de problemas. |
+| Claude Opus 5.5 (Anthropic), Claude (chat, con plugin Claude Science) | A partir de un dibujo a mano del esquema para el inciso 4 y las nomenclaturas ya hechas en el inciso 5.3 le pedi que perfeccionara mi dibujo y lo ordenara con toda la información necesaria para que se entendiera por si solo. La herramienta misma sugirió que instalara "Claude Science", lo cual hice y bajo ese plugin realizó el esquema. | `docs/figuras/esquema_fisico.svg`, `modelo.md` sección 4 | Revisé que los dominios, los flujos y los símbolos coincidieran con las ecuaciones y la nomenclatura de la sección 5. Le pedí que hiciera un cambio concreto: en vez del ánodo había separado la capa catalítica con la capa de difusión de gas. |
+| Claude Opus 5.5 (Anthropic), en Claude (chat) | Para generar tablas en lenguaje Python para la sección de nomenclatura, a partir de los datos que yo le subi mediante capturas de pantalla | `modelo.md`: sección 5.3 (nomenclatura y parámetros) | Yo le subi capturas de pantalla solo de todos los parametros que quería incluir en la tabal, le dije las columnas que quería que generara, y me generó la tabla vacía y luego yo la rellene manualmente. |
+
+**a) Prompts y conversaciones.** 
+
+**b) Cómo usé la información entregada por la IA.** 
+
+**c) Reflexión sobre la calidad de lo que entregó la IA.** 
+
+
+
+**Firma:** Francesca De Col Velarde
