@@ -35,7 +35,7 @@ J = -500.0                  # densidad de corriente [A/m2], negativa = descarga
 MODO_FACTOR = 1.0
 # En qué volumen se cuenta la carga fija del Donnan: "hidratada" (c_f = 1390) o "poro" (c_f/ε).
 # Caso principal: "poro" (c_f,poro = 5902 mol/m3), porque el Donnan relaciona la solución con el
-# líquido de los poros. Ver docs/revision_resultados.md, punto 1. "hidratada" queda como opción.
+# líquido de los poros. Ver modelo.md, sección 3.3. "hidratada" queda como opción.
 BASE_PRINCIPAL = "poro"
 BASE_CF = BASE_PRINCIPAL
 

@@ -193,7 +193,7 @@ Cada verificación comprueba una propiedad que el modelo cumple. Todas se cumple
 ## Declaración de uso de IA
 
 <!--
-Obligatoria al final del README (ver la última página de la rúbrica). Registro de qué se hizo con
-IA en docs/registro_uso_IA.md. Formato de referencia, el mismo que usa el profesor en la rúbrica:
+Obligatoria al final del README (ver la última página de la rúbrica). Formato de referencia, el
+mismo que usa el profesor en la rúbrica:
 herramienta y versión, fechas, para qué se usó y qué fue decisión propia y revisión propia.
 -->
