@@ -344,104 +344,113 @@ A continuación se encuentran todos los parámetros y sus nomenclaturas usadas e
 | K_KC | Constante de Kozeny-Carman | 49,5 | adim. | `CellParams` |
 | d_f | Diámetro de fibra | 17,6 | µm | `CellParams` |
 
-<!-- Agregar aquí los símbolos de las ecuaciones del modelo original (sección 5.1). -->
-
 ## 6. Métodos numéricos
 
-<!--
-Criterio 6: explicar TODOS los métodos numéricos. Como se trabajó sobre un código existente:
-(a) explicar brevemente cómo resuelve cada ecuación el código original y citar la fuente completa
-del código sin modificar; (b) detallar cómo se implementó la modificación; (c) decir si generó
-problemas de estabilidad, precisión u otros, o si hubo que cambiar el método existente.
-Lo que sigue sale del código y de las corridas: revisarlo y redactarlo con palabras propias.
--->
+En esta sección se detallarán todos los métodos numéricos utilizados, tanto en el código original, como lo que se implementó en la modificación.
 
 ### 6.1 Código original y cómo resuelve las ecuaciones
 
-<!--
-CITA DEL CÓDIGO SIN MODIFICAR (obligatoria). El README de rfbmodel1D-master no trae la cita
-completa: el artículo asociado figura como "TODO" y solo se nombra al autor del código
-(Joaquín Barros). Confirmar con el supervisor cómo citarlo (autor, año, versión del curso IIQ3843,
-repositorio o enlace) antes de escribir esta parte.
+### 6.1 Código original y cómo resuelve las ecuaciones
 
-Puntos a explicar (revisar contra el código antes de afirmarlos):
-- Discretización espacial 1D por volúmenes finitos centrados en celda en cada dominio
-  (rfbmodel1D/meshes/grid_creation/submesh.py). Malla usada: NC = 100 en el cátodo y NM = 60 en
-  la membrana (uniforme).
-- El sistema completo (tanque, cátodo, membrana, ánodo y una variable de acople c_H*) se escribe
-  como un sistema de ecuaciones diferenciales-algebraicas (DAE) F(t, y, y') = 0
-  (cells/DAE/dae_residual_full_cell.py).
-- Integración en el tiempo con BDF (paquete solve_dae 0.2.4), rtol = 1e-6 y atol por variable
-  (función tolerancias de tutoriales/iiq3843_utils.py).
-- Condición inicial consistente: se resuelven primero las variables algebraicas y luego las
-  derivadas iniciales (cells/methods/initialize_dae_state.py).
-- Parche del curso en submesh.py (commit 4d70ba3): factor 1/dx_face en el operador de difusión
-  uniforme y distancias entre centros en el no uniforme. No es parte de la modificación del proyecto.
--->
+El modelo base es el código rfbmodel1D (Barros, Huerta y Pino-Muñoz, 2026), que acompaña el artículo de Barros et al. (2026). Este se trabajó sin modificaciones mayores, a excepción del parche descrito al final de esta sección.
+
+- **Discretización espacial (volúmenes finitos)** Cada dominio 1-D se dividió en volúmenes de control, y en cada uno de ellos se plantea el balance detallado en la sección 5.1: la acumulación es igual a lo que entra menos lo que sale por sus caras, más lo que se genera adentro. Las incógnitas se guardan en el centro del volumen.
+  - Cátodo: 100 volúmenes (NC = 100) en una malla que es no uniforme, más fina cerca del tanque y de la membrana, ahí los gradientes son mayores.
+  - Membrana: 60 volúmenes (NM = 60) en una malla uniforme.
+  - Tanque y ánodo: un solo volumen cada uno (0-D).
+- **Cómo se calcula cada término en las caras.**
+  - Difusión: es la diferencia entre los centros de sus vecinos dividida por la distancia entre ellos.
+  - Convección: es el valor promedio entre los vecinos si el número de Péclet de la celda es menor que 2, y valor aguas arriba si es mayor. Con la configuración elegida, la velocidad a través del espesor es v = 0, por lo que este término no tiene efecto.
+  - Migración y ley de Ohm: es el gradiente de potencial entre los centros vecinos. En la membrana, la conductividad en cada cara es la media de los dos volúmenes vecinos.
+  - Reacción, potencial de equilibrio y conductividades: se evalúan en cada volumen con el estado instantáneo.
+- **Acople entre dominios.** Los dominios se conectan por sus caras con condiciones de flujo. En la interfaz membrana/cátodo, el código agrega una incógnita extra (la concentración de H⁺ en la cara, c_H*) que fija que el flujo de protones sea igual a la corriente, N_H = i/F.
+- **Funciones que se quiebran.** Los procesos que cambian de forma según sorción o desorción de agua, condensación o evaporación, se suavizan con funciones tanh y logaddexp. Así el sistema no tiene saltos que dificulten la convergencia.
+- **Sistema de ecuaciones diferenciales-algebraicas (DAE).** Todas las ecuaciones se escriben juntas como F(t, y, y') = 0, con 733 incógnitas: 5 del tanque, 6 por volumen del cátodo, 2 por volumen de la membrana, 7 del ánodo y 1 de acople.
+  - Las concentraciones, λ y las variables del ánodo tienen derivada en el tiempo (ecuaciones diferenciales).
+  - Los potenciales (Φ_el, Φ_io, Φ_m), el sobrepotencial del ánodo y c_H* son ecuaciones algebraicas.
+  - Cada bloque de residuos se escala por una magnitud característica para que todos los bloques sean de orden 1.
+- **Integración en el tiempo.** Se usa el método BDF del paquete solve_dae 0.2.4, con orden y paso de tiempo variables, rtol = 10⁻⁶ y una tolerancia absoluta por variable. Se usa este método porque el sistema tiene ecuaciones algebraicas y procesos con escalas de tiempo muy distintas, que un método explícito no resolvería de forma estable.
+- **Condición inicial.** Antes de integrar nada, el código resuelve las ecuaciones algebraicas y las derivadas iniciales para que las ecuaciones se cumplan en t = 0.
+- **Reparto de caudal.** Al inicio, el caudal que pasa por el fieltro (Q_ca) se obtiene por bisección, lo que iguala la caída de presión en el fieltro y el canal.
+- **Parche.** En `submesh.py` (commit 4d70ba3) se corrigió el operador de difusión: el factor 1/dx_face en la malla uniforme y las distancias entre centros en la no uniforme. Este cambio no es parte de la modificación del proyecto, solo se hizo porque sin él el código base entregado no convergía.
 
 ### 6.2 Implementación numérica de la modificación
 
-- **Dónde está:** `rfbmodel1D-master/src/donnan_membrana.py` (equilibrio Donnan y κ_D) y la
+- **Dónde está:** Todas las modificaciones al modelo se realizaron en `rfbmodel1D-master/src/donnan_membrana.py` (equilibrio Donnan y κ_D) y la
   subclase `CeldaDonnan` en `rfbmodel1D-master/tutoriales/P01_inicio.py`. No se modificó nada
-  dentro de `rfbmodel1D/`.
+  dentro de `rfbmodel1D/` que es donde esta todo el codigo original.
 - **Cómo se engancha:** el residuo del DAE llama a `update_kappa_io_m` en cada evaluación.
-  `CeldaDonnan` redefine ese método: calcula κ_m(λ) con el método original y lo multiplica por f.
-- **Ecuación no lineal del Donnan:** g(Δφ_D) = Σ z_i c_i,s exp(−z_i F Δφ_D/RT) − c_f,poro = 0 se
+  `CeldaDonnan` lo que hace es redefinir ese método y calcula κ_m(λ) con el método original y lo multiplica por f.
+- **Ecuación no lineal de Donnan:** g(Δφ_D) = Σ z_i c_i,s exp(−z_i F Δφ_D/RT) − c_f,poro = 0 se
   resuelve con `scipy.optimize.brentq` en el intervalo [−0,3; +0,3] V, con xtol = rtol = 10⁻¹⁵.
-  g es estrictamente decreciente (dg/dΔφ_D = −F/(RT)·Σ z_i² c_i,m < 0), así que la raíz es única.
+  g es  decreciente (dg/dΔφ_D = −F/(RT)·Σ z_i² c_i,m < 0), así que la raíz es única.
   Se resuelve dos veces por evaluación del residuo: con y sin vanadio.
-- **Precisión del Donnan:** residuo de electroneutralidad relativo ≤ 9×10⁻¹⁴; error frente a la
+- **Precisión de Donnan:** residuo de electroneutralidad relativo ≤ 9×10⁻¹⁴; error frente a la
   solución analítica del caso 1:1 (c_H,m = c_f/2 + √(c_f²/4 + c_s²)) de 9×10⁻¹⁵.
+- **Acople implícito.** Como f se recalcula dentro de cada evaluación del residuo, queda acoplado al resto del sistema. El integrador BDF ve la nueva conductividad corregida por f en cada nueva iteración, sin un paso de tiempo aparte.
+- **Composición de la cara.** `CeldaDonnan` también redefine `update_kappa_io_cathode` para guardar la composición del último nodo del cátodo, que es la que entra a Donnan (c_i,s).
+
+### 6.2 Implementación numérica de la modificación
+
+- **Dónde está la modificación:** Toda la modificación al código base está en dos archivos nuevos: `rfbmodel1D-master/src/donnan_membrana.py` (equilibrio Donnan y conductividad κ_D) y la subclase `CeldaDonnan` en `rfbmodel1D-master/tutoriales/P01_inicio.py`. No se modificó nada dentro de `rfbmodel1D/`, que es donde está el código original.
+
+- **Cómo se conecta con el código original:** El código original calcula la conductividad de la membrana en el método  `update_kappa_io_m`, que se ejecuta cada vez que el integrador evalúa el sistema de ecuaciones. `CeldaDonnan` es una copia del modelo original que reemplaza solo ese método (y `update_kappa_io_cathode`, ver paso 1). Primero se calcula κ_m(λ) igual que el original y después lo multiplica por f. Todo lo demás se mantiene sin cambios.
+
+- **Qué hace el sistema en cada evaluación:**
+  1. Se lee la composición del electrolito en el último nodo del cátodo(c_i,s). `CeldaDonnan` y la guarda al redefinir `update_kappa_io_cathode`.
+  2. Se resuelve el equilibrio Donnan con esa composición para obtener Δφ_D y las concentraciones dentro de la membrana (c_i,m).
+  3. Se repite el paso 2 con la misma solución pero sin vanadio (c_V4 = c_V5 = 0, con el SO₄²⁻ recalculado por la electroneutralidad).
+  4. Con cada resultado se calcula κ_D por Nernst-Einstein, que es una suma directa y no requiere un método numérico, y se obtiene f como el cociente entre ambos.
+  5. Se multiplica κ_m(λ) por f en cada nodo de la membrana y el integrador sigue con ese valor.
+
+- **Ecuación no lineal de Donnan:** El paso que requiere un método numérico es encontrar Δφ_D. Al reemplazar el reparto de cada ion en la electroneutralidad, queda una ecuación con una incógnita:
+
+  g(Δφ_D) = Σ z_i c_i,s exp(−z_i F Δφ_D/RT) − c_f,poro = 0
+
+  No tiene solución analítica cuando hay iones de distinta carga (z = +2, +1, −1 y −2), así que se resuelve numéricamente con el método `scipy.optimize.brentq`.
+  - **Cómo funciona el método:** Parte de un intervalo donde g cambia de signo y se achica en cada iteración. Si g cambia de signo en el intervalo, el método garantiza que se encuentra la raíz.
+  - **Por qué el intervalo [−0,3; +0,3] V:** En −0,3 V los cationes se concentran mucho en la membrana y g es positiva; en +0,3 V dominan los aniones y g es negativa. La raíz (Δφ_D entre −8 y −11 mV) está dentro del intervalo.
+  - **Por qué la raíz es única:** g es siempre decreciente (dg/dΔφ_D = −F/(RT)·Σ z_i² c_i,m < 0), así que cruza el cero una sola vez.
+  - **Tolerancia:** Se pide que xtol = rtol = 10⁻¹⁵, el límite de precisión del computador, porque cada resolución toma muy poco tiempo y así el error del Donnan no se suma al del integrador.
+
+- **Precisión del Donnan.** Se verificó de dos formas:
+  - **Electroneutralidad:** al reemplazar la solución en g, el error relativo es ≤ 9×10⁻¹⁴, es decir, la carga dentro de la membrana compensa la carga fija casi exactamente.
+  - **Caso analítico:** para un electrolito simple con un solo catión y un solo anión de carga 1 (caso 1:1), la ecuación tiene solución exacta, c_H,m = c_f/2 + √(c_f²/4 + c_s²). El código reproduce ese valor con un error de 9×10⁻¹⁵.
+
+- **Acople implícito.** Como f se recalcula dentro de cada evaluación, queda acoplado al resto del sistema: si cambia la composición del cátodo, cambia f en la misma iteración. El integrador BDF trabaja siempre con la conductividad corregida, sin un paso de tiempo aparte.
 
 ### 6.3 Estabilidad: problema encontrado y solución
 
-<!-- Redactar con palabras propias. Los hechos son estos: -->
+- **Problema:** En la primera versión de la modificación al código, la corrida terminaba con una corriente de −736 A/m², aunque la celda opera a −500 A/m². El modelo no cumplía la condición galvanostática.
 
-- **Problema:** en la primera versión, f se calculaba con el H⁺ de la cara (c_H\*) leído de
-  `cell.bc`. Ese valor lo escribe `update_BC_cathode_membrane` *después* de `update_kappa_io_m`
-  dentro del mismo residuo, así que f usaba el c_H\* de la evaluación **anterior** (en la primera
-  evaluación, c_H\* = 0). El residuo dejaba de ser una función solo del estado y, y el integrador
-  BDF no convergía: la corrida terminaba con i_io = −736 A/m² en vez de −500 A/m².
-- **Solución:** usar H⁺ y HSO₄⁻ del último nodo del cátodo, que vienen en y (las mismas
-  concentraciones del nodo de donde el modelo saca c_V4 y c_V5). La diferencia de H⁺ entre ese
-  nodo y c_H\* es de ~1 mol/m³ (4983 frente a 4984).
-- **Prueba:** `tutoriales/test_acople_donnan.py` evalúa el residuo en y0, luego en otro estado y
-  otra vez en y0. Con la solución la diferencia es 0; con la versión vieja es 0,32.
-- **No hubo que cambiar el método existente:** las 9 corridas convergen con las mismas
-  tolerancias y la misma malla del código original.
+- **Causa:** Para calcular f se usa la concentración de H⁺ en la cara membrana/cátodo (c_H*). Se identificó que el código estaba calculando cosas en un orden erróneo, en concreto calculaba la conductividad antes de actualizar el c_H*. Por eso, f se calculaba con el c_H* de la evaluación anterior, no con el de la actual (y en la primera evaluación, con c_H* = 0).
+
+- **Por qué esto afecta:** El método BDF evalúa el sistema muchas veces en cada paso de tiempo, probando distintos estados para encontrar la solución. Para que eso funcione, el mismo estado tiene que dar siempre el mismo resultado. Con el valor atrasado, el resultado dependía también de la evaluación anterior.
+
+- **Solución:** Se usan las concentraciones de H⁺ y HSO₄⁻ siempre del último nodo del cátodo, que son parte del estado actual. Es el mismo nodo de donde se toman c_V4 y c_V5, así que toda la composición que entra al Donnan corresponde al mismo punto en el mismo instante. La diferencia con c_H* era de solo 1 mol/m³ (4983 frente a 4984 mol/m³), por lo que el cambio no alteró la física.
+
+- **Cómo se comprobó:** La prueba `tutoriales/test_acople_donnan.py` evalúa el sistema en un estado inicial, luego en otro y después otra vez en el estado inicial. Si el cálculo depende solo del estado, la primera y la tercera evaluación deben ser iguales. Con la solución la diferencia es 0; antes era 0,32.
+
+- **Resultado.** Con la solución, las 9 corridas (caso base, caso nuevo y sensibilidad, a SoC 0,2, 0,5 y 0,9) cumplen i = −500,000 A/m² y convergen con las mismas tolerancias del código original.
 
 ### 6.4 Precisión: estudio de malla y de tolerancia
 
-Caso a SoC 0,2 (donde el efecto es mayor); en cada configuración se corren el caso base y el
-caso nuevo. Script: `tutoriales/P01_convergencia.py`; datos: `resultados/P01_convergencia.csv`.
+Para comprobar que los resultados no dependen de la discretización, el caso a SoC 0,2 (donde el efecto es mayor) se repitió con mallas más gruesas y más finas, y con tolerancias del integrador más relajadas y más estrictas. En cada configuración se corrieron el caso base y el caso nuevo. Script: `tutoriales/P01_convergencia.py`; datos: `resultados/P01_convergencia.csv`.
 
 ![Estudio de malla y tolerancia](rfbmodel1D-master/resultados/P01_fig_convergencia.png)
 
-**Malla** (error relativo respecto de la malla 200/120):
+| Resultado | Error por la malla usada (100, 60) | Error por la tolerancia usada (rtol = 10⁻⁶) |
+| --- | --- | --- |
+| f | 0,016 % | 5×10⁻⁷ % |
+| ΔΦ_m nuevo / ΔΦ_m base | 0,016 % | < 10⁻⁶ % |
+| ΔV | 0,13 % | 5×10⁻⁴ % |
+| ΔP | 0,13 % | 5×10⁻⁴ % |
 
-| (NC, NM) | ΔΦ_m nuevo [mV] | ΔΦ_m nuevo, espesor completo [mV] | ΔΦ_m nuevo / ΔΦ_m base | f | ΔV [mV] | ΔP [W/m²] |
-| --- | --- | --- | --- | --- | --- | --- |
-| (50, 30) | 16,170 (2,4 %) | 16,728 (0,16 %) | 1,2203 (0,045 %) | 0,81949 (0,045 %) | −3,266 (0,38 %) | 1,633 (0,38 %) |
-| **(100, 60), usada** | 16,431 (0,79 %) | 16,710 (0,055 %) | 1,2199 (0,016 %) | 0,81973 (0,016 %) | −3,258 (0,13 %) | 1,629 (0,13 %) |
-| (200, 120) | 16,562 | 16,701 | 1,2197 | 0,81986 | −3,254 | 1,627 |
+Los errores de malla se miden respecto de una malla de (200, 120) y los de tolerancia respecto de rtol = 10⁻⁸.
 
-**Tolerancia** (rtol = 10⁻⁶·factor y atol = atol_guía·factor; error relativo respecto del factor 0,01):
-
-| Factor | rtol | Pasos (caso nuevo) | ΔΦ_m nuevo | f | ΔV | ΔP |
-| --- | --- | --- | --- | --- | --- | --- |
-| 10 | 10⁻⁵ | 21 | 8×10⁻⁵ % | 9×10⁻⁶ % | 9×10⁻⁵ % | 9×10⁻⁵ % |
-| **1, usada** | 10⁻⁶ | 37 | 5×10⁻⁴ % | 5×10⁻⁷ % | 5×10⁻⁴ % | 5×10⁻⁴ % |
-| 0,1 | 10⁻⁷ | 67 | 3×10⁻⁵ % | 9×10⁻⁷ % | 3×10⁻⁵ % | 3×10⁻⁵ % |
-| 0,01 | 10⁻⁸ | 116 | — | — | — | — |
-
-<!--
-Ideas para la redacción:
-- Con la malla y la tolerancia usadas, f, el cociente ΔΦ_m nuevo/base, ΔV y ΔP dependen de la
-  discretización en ≤ 0,13 %, y de la tolerancia en < 0,001 %.
-- ΔΦ_m (definición de la guía: Φ del último centro de celda − Φ del primero) converge con orden 1
-  porque cubre solo (NM − 1)/NM del espesor (98,3 % con NM = 60). Llevada al espesor completo
-  cambia < 0,06 %. El sesgo es igual en el caso base y en el nuevo, por eso no afecta la comparación.
--->
+- **Malla:** con la malla usada, los resultados de la comparación cambian como máximo 0,13 % respecto de una malla cuatro veces más fina, bajo el 1 % exigido.
+- **Tolerancia:** el efecto de la tolerancia es menor a 0,001 %, así que no influye en los resultados.
+- **Caída en la membrana:** ΔΦ_m, tal como lo define la guía (entre el primer y el último centro de celda), converge más lento porque cubre solo el 98,3 % del espesor con NM = 60. Medido en el espesor completo cambia menos de 0,06 %, y el sesgo es igual en el caso base y en el nuevo, por lo que no afecta la comparación.
 
 ## 9. Análisis e interpretación de resultados
 
